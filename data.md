@@ -102,11 +102,15 @@
 | 100   | 2     | -39.62   | hostel online  |           |
 | 100   | 5     | -344.75  | hostel online  |           |
 | 100   | 3     | -300     | hostel online  |           |
-| 50    | 4     | 107.37   | BSDS online    |           |
+| 50    | 4     | -107.37  | BSDS online    |           |
 | 100   | 1     | +160.97  | hostel online  | Nov 2026  |
 | 100   | 3     | +542.25  | hostel online  |           |
 | 100   | 3     | -251.57  | hostel online  |           |
 | 100   | 1     | +906.55  | hostel online  |           |
 | 100   | 2     | -200     | hostel online  |           |
 | 100   | 1     | +820.57  | hostel online  |           |
+| 100   | 6     | -177.74  | hostel online  |           |
+| 100   | 3     | +355.59  | hostel online  |           |
+| 100   | 1     | +141.84  | BSDS online    |           |
+| 50    | 1     | +39.93   | BSDS online    |           |
 
