@@ -2,7 +2,7 @@
 
 A small, fast dashboard for my poker results: cumulative PnL, ROI, streaks, drawdown and a full session log, filterable by year, month and venue.
 
-**Live:** [heyitssupro.github.io/poker-ledger](https://heyitssupro.github.io/poker-ledger/)
+**Live:** [heyitssupro.github.io/Poker-Stats](https://heyitssupro.github.io/Poker-Stats/)
 
 <!-- Add a screenshot named screenshot.png to the repo, then remove this line's comment markers:
 ![Poker Stats dashboard](screenshot.png)
