@@ -113,9 +113,10 @@
 | 100   | 3     | +355.59  | hostel online  |           |
 | 100   | 1     | +141.84  | BSDS online    |           |
 | 50    | 1     | +39.93   | BSDS online    |           |
-| 100   | 1     | +38.206  | hostel online  |           |
-|       |       |          |                |           |
-|       |       |          |                |           |
+| 100   | 1     | +138.206 | hostel online  |           |
+| 100   | 1     | - 46.33  | hostel online  |           |
 | 100   | 3     | +581.94  | hostel online  |           |
 | 100   | 2     | +251.74  | hostel online  |           |
+| 100   | 1     | +247.88  | hostel online  |           |
+|       |       |          |                |           |
 
