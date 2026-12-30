@@ -125,4 +125,3 @@
 | 100   | 1     | +266.66  | hostel online  |           |
 | 100   | 1     | +477.27  | hostel online  |           |
 | 100   | 1     | +666.66  | hostel online  |           |
-
