@@ -1,5 +1,3 @@
-<img width="1331" height="582" alt="image" src="https://github.com/user-attachments/assets/88275d12-e44b-4c44-9ce4-3b9a3fc71c85" /># ♠ Poker log
- 
 > Source data for **Poker Stats** (`index.html`). The site reads this file every time it loads.
  
 **Add a session:** paste a row at the bottom of the table, e.g. `| 100 | 1 | -100 | hostel |`.
