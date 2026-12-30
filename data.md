@@ -1,3 +1,5 @@
+# ♠ Poker log
+ 
 > Source data for **Poker Stats** (`index.html`). The site reads this file every time it loads.
  
 **Add a session:** paste a row at the bottom of the table, e.g. `| 100 | 1 | -100 | hostel |`.
@@ -125,3 +127,4 @@
 | 100   | 1     | +266.66  | hostel online  |           |
 | 100   | 1     | +477.27  | hostel online  |           |
 | 100   | 1     | +666.66  | hostel online  |           |
+
