@@ -4,15 +4,17 @@
  
 **Add a session:** paste a row at the bottom of the table, e.g. `| 100 | 1 | -100 | hostel |`.
  
-**Columns:** `Buyin` · `Count` · `PnL` · `Notes` (venue) · `Date` (optional)
- 
-**Dates:** put a month (`2026-04`) on the first session of that month. Every row below it counts as that month until the next row that has a date. Rows above the first dated row stay undated.
+**Columns:** `Buyin` · `Count` · `PnL` · `Notes` (venue) · `Date` (optional) · `Type` (optional)
 
-| Buyin | Count | PnL      | Notes          | Date      |
-| ----- | ----- | -------- | -------------- | --------- |
-| 100   | 2     | -200     | ISI Tournament | Feb 2025  |
+**Tournaments:** put `mtt` in the `Type` column. Leave it blank for cash games.
+ 
+**Dates:** put a month (`Apr 2026` or `2026-04`) on the first session of that month. Every row below it counts as that month until the next row that has a date. Rows above the first dated row stay undated.
+
+| Buyin | Count | PnL      | Notes          | Date      | Type |
+| ----- | ----- | -------- | -------------- | --------- | ---- |
+| 100   | 2     | -200     | ISI Tournament | Feb 2025  | mtt  |
 | 100   | 1     | -100     | hostel         | Apr 2026  |
-| 100   | 2     | +11      | ISI Tournament |           |
+| 100   | 2     | +11      | ISI Tournament |           | mtt  |
 | 100   | 1     | -100     | hostel         |           |
 | 100   | 1     | +89      | hostel         |           |
 | 50    | 1     | +100     | BSDS           |           |
