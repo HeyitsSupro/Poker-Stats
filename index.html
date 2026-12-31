@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="description" content="Poker session ledger: buy-ins, PnL and ROI, tracked session by session.">
+<meta name="description" content="Poker Stats: profit in rupees and buy-ins, win rate and a session-by-session log of my home games.">
 <title>♠ Poker Stats · Supratik Biswas</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='%235E6AD2' d='M12 3c-2.5 4.2-7 6.8-7 11a4.5 4.5 0 0 0 7.5 3.3c-.4 1.6-1.1 2.7-2.3 3.7h3.6c-1.2-1-1.9-2.1-2.3-3.7A4.5 4.5 0 0 0 19 14c0-4.2-4.5-6.8-7-11Z'/%3E%3C/svg%3E">
 <style>
@@ -20,6 +20,7 @@
   --faint:#5C6577;
   --green:#2FBF8F;
   --red:#F6465D;
+  --amber:#E8A33D;
   --accent:#5E6AD2;
   --accent-2:#7A86E8;
   --mono:ui-monospace,"SF Mono","JetBrains Mono","Cascadia Code",Menlo,Consolas,monospace;
@@ -65,14 +66,16 @@ header{display:flex;align-items:center;justify-content:space-between;gap:16px;pa
 .head-meta{font:600 10px var(--mono);letter-spacing:.08em;color:var(--faint);text-transform:uppercase;
   border:1px solid var(--border);background:var(--panel-2);border-radius:999px;padding:6px 12px}
 
-/* ---------- filters (year tabs + month row) ---------- */
+/* ---------- filters (game type + year tabs, month row) ---------- */
 .filters{position:sticky;top:0;z-index:40;padding:14px 2px 12px;background:linear-gradient(180deg,var(--bg) 82%,transparent)}
 .tabs-row{display:flex;align-items:center;justify-content:space-between;gap:14px}
+.tabs-left{display:flex;align-items:center;gap:10px;min-width:0}
 .tabs{position:relative;display:flex;gap:4px;padding:4px;min-width:0;max-width:100%;overflow-x:auto;overscroll-behavior-x:contain;
   scrollbar-width:none;-ms-overflow-style:none;
   background:var(--panel-2);border:1px solid var(--border);border-radius:11px}
 .tabs::-webkit-scrollbar{display:none}
 .tabs[hidden]{display:none}
+.tabs.type{flex:0 0 auto}
 .tab{appearance:none;-webkit-appearance:none;flex:0 0 auto;cursor:pointer;white-space:nowrap;
   font:600 11.5px var(--mono);letter-spacing:.04em;color:var(--muted);
   background:transparent;border:1px solid transparent;border-radius:8px;padding:7px 14px;
@@ -94,14 +97,26 @@ header{display:flex;align-items:center;justify-content:space-between;gap:16px;pa
 
 /* ---------- charts ---------- */
 .charts-row{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:6px}
-.chart-card .cc-head{display:flex;align-items:flex-start;justify-content:space-between;padding:15px 18px 4px}
-.cc-label{font:700 9.5px var(--sans);letter-spacing:.19em;color:var(--faint);text-transform:uppercase;display:flex;align-items:center;gap:7px}
+.chart-card{display:flex;flex-direction:column}
+.chart-card .cc-head{display:flex;align-items:flex-start;justify-content:space-between;gap:10px;padding:15px 18px 4px}
+.cc-label{font:700 9.5px var(--sans);letter-spacing:.19em;color:var(--faint);text-transform:uppercase;display:flex;align-items:center;flex-wrap:wrap;gap:7px;min-width:0}
 .cc-label i{width:6px;height:6px;border-radius:2px;transform:rotate(45deg);display:inline-block}
 .cc-label i.g{background:var(--green);box-shadow:0 0 8px rgba(47,191,143,.7)}
 .cc-label i.v{background:var(--accent-2);box-shadow:0 0 8px rgba(122,134,232,.7)}
+.useg{display:inline-flex;gap:2px;margin-left:4px;padding:2px;background:var(--panel-2);border:1px solid var(--border);border-radius:7px}
+.useg button{appearance:none;-webkit-appearance:none;cursor:pointer;font:600 10px var(--mono);letter-spacing:.04em;text-transform:none;
+  color:var(--muted);background:transparent;border:1px solid transparent;border-radius:5px;padding:2px 8px;
+  transition:color .14s,background-color .14s,border-color .14s}
+.useg button:hover{color:var(--text)}
+.useg button:focus-visible{outline:none;border-color:var(--accent)}
+.useg button[aria-pressed="true"]{color:#fff;background:rgba(94,106,210,.28);border-color:rgba(94,106,210,.55)}
 .cc-cur{text-align:right}
 .cc-cur .v{font:700 20px var(--mono);letter-spacing:-.02em;font-variant-numeric:tabular-nums;line-height:1.15}
 .cc-cur .a{font:500 9.5px var(--mono);color:var(--faint);margin-top:2px}
+.cc-cur .lg{display:flex;flex-direction:column;align-items:flex-end;gap:4px;padding-top:3px}
+.cc-cur .lg div{display:flex;align-items:center;gap:7px;font:600 10.5px var(--mono);color:var(--muted);white-space:nowrap}
+.cc-cur .lg b{font:700 12.5px var(--mono);font-variant-numeric:tabular-nums}
+.cc-cur .lg svg{display:block}
 .chart{position:relative;height:216px;margin-top:2px}
 .chart svg{display:block}
 .chart .grid{stroke:rgba(255,255,255,.045);stroke-width:1}
@@ -121,15 +136,19 @@ header{display:flex;align-items:center;justify-content:space-between;gap:16px;pa
 .chart-tip .tt-row{display:flex;justify-content:space-between;gap:14px;font:500 11px var(--sans);color:var(--muted);padding:1px 0}
 .chart-tip .tt-row b{font:600 11.5px var(--mono);font-variant-numeric:tabular-nums;color:var(--text)}
 .chart-tip .tt-row b.pos{color:var(--green)} .chart-tip .tt-row b.neg{color:var(--red)}
+.cc-foot{margin-top:auto;padding:2px 18px 12px;font:500 9.5px var(--mono);color:var(--faint);letter-spacing:.02em;line-height:1.5}
 
 /* ---------- KPIs ---------- */
 .kpi-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-top:14px}
 .kpi{padding:15px 17px 13px}
 .kpi .k-label{font:700 9.5px var(--sans);letter-spacing:.17em;color:var(--faint);text-transform:uppercase}
 .kpi .k-value{font:700 23px var(--mono);letter-spacing:-.03em;margin-top:5px;font-variant-numeric:tabular-nums;line-height:1.1}
+.kpi .k-value.sm{font-size:19px}
+.kpi .k-value .sep{color:var(--faint);font-weight:500}
+.kpi .k-value small{font:600 11px var(--mono);color:var(--faint);margin-left:4px;letter-spacing:0}
 .kpi .k-sub{font:500 10px var(--mono);color:var(--faint);margin-top:5px}
 .pos{color:var(--green)!important} .neg{color:var(--red)!important} .neu{color:var(--muted)!important}
-.roi-note{font:500 10px var(--mono);color:var(--faint);margin-top:9px;letter-spacing:.02em}
+.stat-note{font:500 10px var(--mono);color:var(--faint);margin-top:9px;letter-spacing:.02em;line-height:1.6}
 
 /* ---------- tables ---------- */
 .table-card{margin-top:14px}
@@ -142,7 +161,7 @@ header{display:flex;align-items:center;justify-content:space-between;gap:16px;pa
 .chip:hover{color:var(--text);border-color:#333F52}
 .chip.active{color:#B9C0FF;background:rgba(94,106,210,.14);border-color:rgba(94,106,210,.55)}
 .table-scroll{overflow-x:auto;border-top:1px solid var(--border)}
-table.tbl{width:100%;border-collapse:collapse;min-width:600px}
+table.tbl{width:100%;border-collapse:collapse;min-width:680px}
 .tbl thead th{font:700 9.5px var(--sans);letter-spacing:.14em;text-transform:uppercase;color:var(--faint);
   text-align:left;padding:9px 14px;border-bottom:1px solid var(--border);background:#0C1017;white-space:nowrap}
 .tbl thead th.r, .tbl td.r{text-align:right}
@@ -153,9 +172,12 @@ table.tbl{width:100%;border-collapse:collapse;min-width:600px}
 .tag{font:600 10.5px var(--mono);color:#9AA6C2;background:rgba(94,106,210,.09);border:1px solid rgba(94,106,210,.28);
   border-radius:6px;padding:2.5px 8px;cursor:pointer;transition:all .13s;max-width:220px;display:inline-block;overflow:hidden;text-overflow:ellipsis;vertical-align:middle}
 .tag:hover{color:#B9C0FF;border-color:rgba(94,106,210,.55)}
-.tbl td.num{font:600 12px var(--mono);color:#B7BECd}
+.badge{display:inline-block;margin-left:6px;font:700 9px var(--mono);letter-spacing:.08em;color:#E8B96A;
+  background:rgba(232,163,61,.1);border:1px solid rgba(232,163,61,.35);border-radius:5px;padding:1.5px 5px;vertical-align:middle}
+.tbl td.num{font:600 12px var(--mono);color:#B7BECD}
 .tbl td.idx{font:600 11px var(--mono);color:var(--faint)}
 .tbl td.pnl{font:700 12.5px var(--mono)}
+.tbl td.bi{font:600 12px var(--mono)}
 .tbl tr.bk-row{cursor:pointer}
 .tbl tr.bk-row.active{background:rgba(94,106,210,.09)}
 .tbl tr.bk-row[data-all] td{border-bottom:1px solid var(--border)}
@@ -194,8 +216,11 @@ footer a{color:#6B7391}
   .brand h1{font-size:13px}
   .cc-cur .v{font-size:17px}
   .kpi .k-value{font-size:19px}
+  .kpi .k-value.sm{font-size:15px}
   .tabs-row{flex-wrap:wrap;gap:8px}
-  .tabs-row .tabs{flex:1 1 100%}
+  .tabs-left{flex:1 1 100%;flex-wrap:wrap;gap:8px}
+  .tabs-left .tabs{flex:1 1 100%}
+  .tabs.type .tab{flex:1 1 0;text-align:center}
   .period{text-align:left}
 }
 </style>
@@ -214,7 +239,10 @@ footer a{color:#6B7391}
 
   <nav class="filters" id="filters" style="display:none">
     <div class="tabs-row">
-      <div class="tabs" id="yearTabs" role="tablist" aria-label="Year"></div>
+      <div class="tabs-left">
+        <div class="tabs type" id="typeTabs" role="tablist" aria-label="Game type" hidden></div>
+        <div class="tabs" id="yearTabs" role="tablist" aria-label="Year"></div>
+      </div>
       <div class="period" id="periodTxt"></div>
     </div>
     <div class="tabs sub" id="monthTabs" role="tablist" aria-label="Month" hidden></div>
@@ -224,7 +252,7 @@ footer a{color:#6B7391}
     <!-- loading / error -->
     <section class="card hero show" id="msg">
       <div class="h-logo"><svg viewBox="0 0 24 24"><path d="M12 3c-2.5 4.2-7 6.8-7 11a4.5 4.5 0 0 0 7.5 3.3c-.4 1.6-1.1 2.7-2.3 3.7h3.6c-1.2-1-1.9-2.1-2.3-3.7A4.5 4.5 0 0 0 19 14c0-4.2-4.5-6.8-7-11Z"/></svg></div>
-      <h2>Loading ledger…</h2>
+      <h2>Loading sessions…</h2>
     </section>
 
     <!-- dashboard -->
@@ -232,33 +260,24 @@ footer a{color:#6B7391}
       <div class="charts-row">
         <div class="card chart-card">
           <div class="cc-head">
-            <div class="cc-label"><i class="g"></i>Cumulative PnL</div>
-            <div class="cc-cur"><div class="v" id="hcPnlVal">—</div><div class="a" id="hcPnlSub"></div></div>
+            <div class="cc-label"><i class="g"></i>Cumulative profit<span class="useg" id="unitSeg" role="group" aria-label="Units"><button type="button" data-u="rs" aria-pressed="true">₹</button><button type="button" data-u="bi" aria-pressed="false">BI</button></span></div>
+            <div class="cc-cur"><div class="v" id="hcLVal">—</div><div class="a" id="hcLSub"></div></div>
           </div>
-          <div class="chart" id="chartPnl"></div>
+          <div class="chart" id="chartL"></div>
+          <div class="cc-foot" id="ccLFoot"></div>
         </div>
         <div class="card chart-card">
           <div class="cc-head">
-            <div class="cc-label"><i class="v"></i>ROI · cumulative</div>
-            <div class="cc-cur"><div class="v" id="hcRoiVal">—</div><div class="a" id="hcRoiSub"></div></div>
+            <div class="cc-label"><i class="v"></i><span id="ccRLabel">Avg BI / session</span></div>
+            <div class="cc-cur"><div class="v" id="hcRVal">—</div><div class="a" id="hcRSub"></div></div>
           </div>
-          <div class="chart" id="chartRoi"></div>
+          <div class="chart" id="chartR"></div>
+          <div class="cc-foot" id="ccRFoot"></div>
         </div>
       </div>
 
-      <div class="kpi-grid">
-        <div class="card kpi"><div class="k-label">Total sessions</div><div class="k-value" id="kGames">0</div><div class="k-sub" id="kGamesSub">—</div></div>
-        <div class="card kpi"><div class="k-label">Total buy-in</div><div class="k-value" id="kBuyIn">0</div><div class="k-sub" id="kBuyInSub">—</div></div>
-        <div class="card kpi"><div class="k-label">Net PnL</div><div class="k-value neu" id="kPnl">0</div><div class="k-sub" id="kPnlSub">—</div></div>
-        <div class="card kpi"><div class="k-label">Overall ROI</div><div class="k-value neu" id="kRoi">—</div><div class="k-sub" id="kRoiSub">—</div></div>
-      </div>
-      <div class="kpi-grid">
-        <div class="card kpi"><div class="k-label">Win rate</div><div class="k-value neu" id="kWin">—</div><div class="k-sub" id="kWinSub">—</div></div>
-        <div class="card kpi"><div class="k-label">Longest win streak</div><div class="k-value neu" id="kStreak">—</div><div class="k-sub" id="kStreakSub">—</div></div>
-        <div class="card kpi"><div class="k-label">Best session</div><div class="k-value neu" id="kBest">—</div><div class="k-sub" id="kBestSub">—</div></div>
-        <div class="card kpi"><div class="k-label">Max drawdown</div><div class="k-value neu" id="kDd">—</div><div class="k-sub" id="kDdSub">—</div></div>
-      </div>
-      <div class="roi-note" id="roiNote"></div>
+      <div class="kpi-grid" id="kpis"></div>
+      <div class="stat-note" id="statNote"></div>
 
       <!-- breakdown by tag (Notes column) -->
       <div class="card table-card" id="bkCard">
@@ -267,9 +286,9 @@ footer a{color:#6B7391}
           <div class="tc-count">click a row to filter everything above and below</div>
         </div>
         <div class="table-scroll">
-          <table class="tbl" style="min-width:520px">
+          <table class="tbl" style="min-width:560px">
             <thead><tr>
-              <th>Venue</th><th class="r">Sessions</th><th class="r">Total BI</th><th class="r">PnL</th><th class="r">ROI</th><th class="r">Win %</th>
+              <th>Venue</th><th class="r" id="bkN">Sessions</th><th class="r">Put in</th><th class="r">PnL</th><th class="r" id="bkMetric">Avg BI</th><th class="r" id="bkWin">Win %</th>
             </tr></thead>
             <tbody id="bkBody"></tbody>
           </table>
@@ -286,12 +305,12 @@ footer a{color:#6B7391}
         <div class="table-scroll">
           <table class="tbl">
             <thead><tr>
-              <th>Session</th><th>When</th><th>Venue</th><th class="r">Buy-in</th><th class="r">Count</th><th class="r">Total BI</th><th class="r">PnL</th>
+              <th>Session</th><th>When</th><th>Venue</th><th class="r">Buy-in</th><th class="r" id="thCount">Count</th><th class="r">Put in</th><th class="r">PnL</th><th class="r">BI</th>
             </tr></thead>
             <tbody id="tbody"></tbody>
             <tfoot id="tfoot" style="display:none"><tr>
               <td colspan="5" id="tfLabel">TOTAL</td>
-              <td class="r" id="tfBuy">—</td><td class="r" id="tfPnl">—</td>
+              <td class="r" id="tfBuy">—</td><td class="r" id="tfPnl">—</td><td class="r" id="tfBi">—</td>
             </tr></tfoot>
           </table>
         </div>
@@ -310,19 +329,25 @@ footer a{color:#6B7391}
 /* ================= config (edit these) ================= */
 var CONFIG={
   dataFile:'data.md',   // your data file, sits next to index.html
-  siteUrl:'https://heyitssupro.github.io',  // your portfolio URL, e.g. 'https://yourname.github.io' (makes your name a link in the header and footer)
+  siteUrl:'https://heyitssupro.github.io',  // your portfolio URL (makes your name a link in the header and footer)
   currency:'₹',
   locale:'en-IN',       // number grouping (lakh/crore style)
   pageSize:30,          // rows shown in the session log before "Show all"
-  redDownLine:false      // colour chart line red where it goes down, green where it goes up (false = one colour)
+  defaultType:'cash',   // tab the page opens on: 'cash', 'all' or 'mtt' (switch to 'all' once there are enough tournaments)
+  minCI:10,             // sessions needed before the confidence band is drawn (keep it at 6 or more)
+  redDownLine:false     // true = cumulative line is red where it goes down, green where it goes up; false = one colour
 };
+var MIN_CI=Math.max(2,CONFIG.minCI|0);
 
 /* ================= state ================= */
 var games=[];               // parsed rows, in file order (= chronological order)
 var ready=false;
+var hasCash=false,hasMtt=false,typeOn=false;  // typeOn = the file has both kinds, so the game-type tabs show
+var selType=CONFIG.defaultType;  // 'all' | 'cash' | 'mtt'
 var selYear='all';          // 'all' | 'undated' | '2025' ...
 var selMonth='all';         // 'all' | '1'..'12'
 var tagFilter='all';
+var unit='rs';              // cumulative chart units: 'rs' | 'bi'
 var showAll=false;
 var lastModified='';
 
@@ -348,6 +373,12 @@ function fmtPct(v,dec,signed){
   if(dec==null)dec=1;
   return (v>0&&signed?'+':'')+v.toFixed(dec)+'%';
 }
+// always-signed number, e.g. sgn(1.234,2) -> "+1.23"
+function sgn(v,dec){
+  var r=+v.toFixed(dec);
+  return (r>0?'+':r<0?'-':'')+Math.abs(r).toFixed(dec);
+}
+function fmtBI(v,dec){return sgn(v,dec==null?1:dec)+' BI';}
 function cmpct(a){
   if(a>=1e7)return trim1(a/1e7)+'Cr';
   if(a>=1e5)return trim1(a/1e5)+'L';
@@ -356,6 +387,16 @@ function cmpct(a){
 }
 function fmtAxisMoney(v){return (v<0?'-':'')+CONFIG.currency+cmpct(Math.abs(v));}
 function fmtAxisPct(v){var a=Math.abs(v);return v.toFixed(a>=10?0:1)+'%';}
+function fmtAxisNum(v){return String(+v.toFixed(2));}
+function noun(k){return selType==='mtt'?(k===1?'entry':'entries'):(k===1?'session':'sessions');}
+
+// 97.5% point of Student's t with df degrees of freedom
+// (Cornish-Fisher expansion around the normal 1.96; within ~0.001 of the exact value for df >= 5)
+function t975(df){
+  var z=1.959964,z2=z*z,z3=z2*z,z5=z3*z2,z7=z5*z2,z9=z7*z2;
+  return z+(z3+z)/(4*df)+(5*z5+16*z3+3*z)/(96*df*df)+(3*z7+19*z5+17*z3-15*z)/(384*df*df*df)+
+    (79*z9+776*z7+1482*z5-1920*z3-945*z)/(92160*df*df*df*df);
+}
 
 // date helpers: a "when" is {y,m,d} where d may be null (month-level precision)
 function fmtWhen(w){
@@ -367,6 +408,7 @@ function fmtWhenLong(w){
   if(!w)return 'date unknown';
   return w.d?(w.d+' '+MS[w.m-1]+' '+w.y):(MS[w.m-1]+' '+w.y);
 }
+function asOf(g){return g.w?('as of '+MS[g.w.m-1]+" '"+String(g.w.y).slice(2)):('after session #'+g.n);}
 
 /* ================= parsing data.md ================= */
 var MON={jan:1,feb:2,mar:3,apr:4,may:5,jun:6,jul:7,aug:8,sep:9,oct:10,nov:11,dec:12};
@@ -431,13 +473,21 @@ function parseData(text){
       else console.warn('data.md: could not read date "'+cells[4]+'" on session #'+(out.length+1));
     }
 
-    out.push({n:out.length+1,buy:b,cnt:c,total:b*c,pnl:p,tag:labels[key],w:when});
+    // Type column: "mtt" (or "tournament") = tournament, blank or "cash" = cash game
+    var tp=(cells[5]||'').toLowerCase().replace(/[^a-z]/g,'');
+    var mtt=/^(mtt|tour|sng)/.test(tp);
+    if(tp&&!mtt&&tp!=='cash')console.warn('data.md: unknown type "'+cells[5]+'" on session #'+(out.length+1)+', counted as cash');
+
+    out.push({n:out.length+1,buy:b,cnt:c,total:b*c,pnl:p,bi:b>0?p/b:0,tag:labels[key],w:when,mtt:mtt});
   });
   return out;
 }
 
 /* ================= data ops ================= */
+function typeOk(g){return selType==='all'||(selType==='mtt')===g.mtt;}
+function typeGames(){return games.filter(typeOk);}
 function inScope(g){
+  if(!typeOk(g))return false;
   if(selYear==='all')return true;
   if(selYear==='undated')return !g.w;
   if(!g.w||g.w.y!==+selYear)return false;
@@ -450,43 +500,35 @@ function viewOf(list){
 }
 
 function statsOf(list){
-  var n=list.length,buy=0,pnl=0,wins=0,losses=0,be=0,roiSum=0;
-  var best=null,worst=null,cum=0,peak=0,mdd=0,run=0,maxRun=0,wrun=0,maxWin=0,tags={};
+  var n=list.length,buy=0,pnl=0,bi=0,cnt=0,maxCnt=0,wins=0,losses=0,be=0,wBI=0,lBI=0,roiSum=0;
+  var best=null,worst=null,cum=0,cumB=0,peak=0,peakN=0,peakB=0,mdd=0,ddFrom=0,ddTo=0,ddBI=0;
+  var k=0,mean=0,m2=0;
   list.forEach(function(g){
-    buy+=g.total;pnl+=g.pnl;tags[g.tag]=1;
-    if(g.pnl>0)wins++;else if(g.pnl<0)losses++;else be++;
+    buy+=g.total;pnl+=g.pnl;bi+=g.bi;cnt+=g.cnt;if(g.cnt>maxCnt)maxCnt=g.cnt;
+    if(g.pnl>0){wins++;wBI+=g.bi;}else if(g.pnl<0){losses++;lBI+=g.bi;}else be++;
     if(best===null||g.pnl>best.pnl)best=g;
     if(worst===null||g.pnl<worst.pnl)worst=g;
-    cum+=g.pnl;if(cum>peak)peak=cum;if(peak-cum>mdd)mdd=peak-cum;
-    if(g.pnl<0){run++;if(run>maxRun)maxRun=run;}else run=0;
-    if(g.pnl>0){wrun++;if(wrun>maxWin)maxWin=wrun;}else wrun=0;
+    // drawdown on the cumulative ₹ curve, starting from zero; peakN 0 = the start, before session 1
+    cum+=g.pnl;cumB+=g.bi;
+    if(cum>peak){peak=cum;peakN=g.n;peakB=cumB;}
+    if(peak-cum>mdd){mdd=peak-cum;ddFrom=peakN;ddTo=g.n;ddBI=peakB-cumB;}
     roiSum+=g.total>0?g.pnl/g.total*100:0;
+    // running mean and variance of BI (Welford)
+    k++;var d=g.bi-mean;mean+=d/k;m2+=d*(g.bi-mean);
   });
-  var curStreak=0,curType='';
-  if(n&&list[n-1].pnl!==0){
-    var lastP=list[n-1].pnl;
-    curType=lastP>0?'W':'L';
-    for(var k=n-1;k>=0;k--){var q=list[k].pnl;if(lastP>0?q>0:q<0)curStreak++;else break;}
-  }
-  var avg=n?pnl/n:0,sd=null;
-  if(n>1){var ss=0;list.forEach(function(g){ss+=(g.pnl-avg)*(g.pnl-avg);});sd=Math.sqrt(ss/(n-1));}
-  return {n:n,buy:buy,pnl:pnl,roi:buy>0?pnl/buy*100:null,
+  var sd=n>1?Math.sqrt(m2/(n-1)):null,ci=null;
+  if(n>=MIN_CI){var half=t975(n-1)*sd/Math.sqrt(n);ci=[mean-half,mean+half];}
+  return {n:n,buy:buy,pnl:pnl,bi:bi,avgBI:n?bi/n:0,sd:sd,ci:ci,
+    cnt:cnt,avgCnt:n?cnt/n:0,maxCnt:maxCnt,
     wins:wins,losses:losses,be:be,winRate:n?wins/n*100:null,
-    avg:avg,sd:sd,best:best,worst:worst,mdd:mdd,maxRun:maxRun,maxWin:maxWin,curStreak:curStreak,curType:curType,
-    avgBuy:n?buy/n:0,avgRoi:n?roiSum/n:null,tagCount:Object.keys(tags).length};
-}
-function seriesOf(list){
-  var cum=0,cumB=0;
-  return list.map(function(g,i){
-    cum+=g.pnl;cumB+=g.total;
-    return {i:i,g:g,pnl:g.pnl,cum:cum,
-      sessROI:g.total>0?g.pnl/g.total*100:0,
-      roi:cumB>0?cum/cumB*100:0};
-  });
+    avgWin:wins?wBI/wins:null,avgLoss:losses?lBI/losses:null,
+    best:best,worst:worst,mdd:mdd,ddFrom:ddFrom,ddTo:ddTo,ddBI:ddBI,
+    roi:buy>0?pnl/buy*100:null,avgRoi:n?roiSum/n:null};
 }
 
 /* ================= charts ================= */
-var C_GREEN='#2FBF8F',C_RED='#F6465D',C_MUT='#8A93A6';
+var C_GREEN='#2FBF8F',C_RED='#F6465D',C_MUT='#8A93A6',C_VIO='#7A86E8',C_AMB='#E8A33D';
+var EMPTY={title:'Nothing to plot',sub:'No sessions for this selection.'};
 
 function niceTicks(min,max,count){
   if(min===max)return [min];
@@ -501,119 +543,142 @@ function niceTicks(min,max,count){
   return out;
 }
 
-function drawChart(el,pts,opts){
+// o = {pts:[{n,g,...}], series:[{key,color,area,dash}], band:{lo,hi,color} (optional),
+//      gid, fmtTick, tip, empty:{title,sub}}
+// color 'auto' = green/red/grey by the series' last value; area:true = green/red fill against zero
+function drawChart(el,o){
   el.innerHTML='';
-  if(!pts.length){
+  var pts=o.pts,ser=o.series;
+  if(!pts.length||!ser.length){
     var em=document.createElement('div');em.className='chart-empty';
-    em.innerHTML='<div class="ce-title">Nothing to plot</div><div class="ce-sub">'+esc(opts.empty)+'</div>';
+    em.innerHTML='<div class="ce-title">'+esc(o.empty.title)+'</div><div class="ce-sub">'+esc(o.empty.sub)+'</div>';
     el.appendChild(em);return;
   }
   var n=pts.length;
   var W=Math.max(el.clientWidth,240),H=el.clientHeight||216;
   var padL=46,padR=14,padT=14,padB=26,iw=W-padL-padR,ih=H-padT-padB;
   var min=0,max=0;
-  pts.forEach(function(p){if(p.value<min)min=p.value;if(p.value>max)max=p.value;});
+  function upd(v){if(v<min)min=v;if(v>max)max=v;}
+  pts.forEach(function(p){
+    ser.forEach(function(se){upd(p[se.key]);});
+    if(o.band){upd(p[o.band.lo]);upd(p[o.band.hi]);}
+  });
   if(min===max){min-=1;max+=1;}
   var padY=(max-min)*0.10;
-  if(max>0)max+=padY; if(min<0)min-=padY;
+  if(max>0)max+=padY;
+  if(min<0)min-=padY;
   function X(i){return n===1?padL+iw/2:padL+(i/(n-1))*iw;}
   function Y(v){return padT+((max-v)/(max-min))*ih;}
-  var ticks=niceTicks(min,max,4);
-  var lastV=pts[n-1].value;
-  var color=lastV>0?C_GREEN:lastV<0?C_RED:C_MUT;
-  var y0=Y(0), gid=opts.gid, s='';
-  s+='<svg width="'+W+'" height="'+H+'" viewBox="0 0 '+W+' '+H+'">';
-  var dMax=0,dMin=0;
-  pts.forEach(function(p){if(p.value>dMax)dMax=p.value;if(p.value<dMin)dMin=p.value;});
-  var yHi=Y(dMax),yLo=Y(dMin),y0s=y0.toFixed(2);
-  s+='<defs>'+
-     '<linearGradient id="'+gid+'g" gradientUnits="userSpaceOnUse" x1="0" y1="'+yHi.toFixed(2)+'" x2="0" y2="'+y0s+'">'+
-       '<stop offset="0%" stop-color="'+C_GREEN+'" stop-opacity="0.34"/><stop offset="100%" stop-color="'+C_GREEN+'" stop-opacity="0"/></linearGradient>'+
-     '<linearGradient id="'+gid+'r" gradientUnits="userSpaceOnUse" x1="0" y1="'+y0s+'" x2="0" y2="'+yLo.toFixed(2)+'">'+
-       '<stop offset="0%" stop-color="'+C_RED+'" stop-opacity="0"/><stop offset="100%" stop-color="'+C_RED+'" stop-opacity="0.34"/></linearGradient>'+
-     '<clipPath id="'+gid+'u"><rect x="0" y="0" width="'+W+'" height="'+y0s+'"/></clipPath>'+
-     '<clipPath id="'+gid+'d"><rect x="0" y="'+y0s+'" width="'+W+'" height="'+Math.max(0,H-y0).toFixed(2)+'"/></clipPath>'+
-     '</defs>';
-  ticks.forEach(function(t){var y=Y(t).toFixed(2);
-    s+='<line class="grid" x1="'+padL+'" x2="'+(W-padR)+'" y1="'+y+'" y2="'+y+'"/>'+
-       '<text class="ylab" x="'+(padL-8)+'" y="'+(+y+3)+'">'+opts.fmtTick(t)+'</text>';});
-  if(min<0&&max>0)s+='<line class="zero" stroke-dasharray="3 4" x1="'+padL+'" x2="'+(W-padR)+'" y1="'+y0.toFixed(2)+'" y2="'+y0.toFixed(2)+'"/>';
-  var d='M'+X(0).toFixed(2)+','+y0.toFixed(2), d2='';
-  pts.forEach(function(p,i){var x=X(i).toFixed(2),y=Y(p.value).toFixed(2);
-    d+=' L'+x+','+y; d2+=(i===0?'M':' L')+x+','+y;});
-  d+=' L'+X(n-1).toFixed(2)+','+y0.toFixed(2)+' Z';
-  // area: green above the zero line, red below it
-  if(dMax>0)s+='<path d="'+d+'" fill="url(#'+gid+'g)" clip-path="url(#'+gid+'u)"/>';
-  if(dMin<0)s+='<path d="'+d+'" fill="url(#'+gid+'r)" clip-path="url(#'+gid+'d)"/>';
-  // line: red on segments that go down, green on segments that go up
-  if(CONFIG.redDownLine&&n>1){
-    s+='<g fill="none" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round">';
-    for(var q=1;q<n;q++){
-      var va=pts[q-1].value,vb=pts[q].value;
-      s+='<path d="M'+X(q-1).toFixed(2)+','+Y(va).toFixed(2)+' L'+X(q).toFixed(2)+','+Y(vb).toFixed(2)+'" stroke="'+(vb>va?C_GREEN:vb<va?C_RED:C_MUT)+'"/>';
-    }
-    s+='</g>';
-  }else{
-    s+='<path d="'+d2+'" fill="none" stroke="'+color+'" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"/>';
+  var colors=ser.map(function(se){
+    if(se.color!=='auto')return se.color;
+    var lv=pts[n-1][se.key];
+    return lv>0?C_GREEN:lv<0?C_RED:C_MUT;
+  });
+  var y0=Y(0),y0s=y0.toFixed(2),gid=o.gid,svg='';
+  svg+='<svg width="'+W+'" height="'+H+'" viewBox="0 0 '+W+' '+H+'">';
+
+  var areaK=null,dMax=0,dMin=0;
+  ser.forEach(function(se){if(se.area)areaK=se.key;});
+  if(areaK){
+    pts.forEach(function(p){var v=p[areaK];if(v>dMax)dMax=v;if(v<dMin)dMin=v;});
+    svg+='<defs>'+
+      '<linearGradient id="'+gid+'g" gradientUnits="userSpaceOnUse" x1="0" y1="'+Y(dMax).toFixed(2)+'" x2="0" y2="'+y0s+'">'+
+        '<stop offset="0%" stop-color="'+C_GREEN+'" stop-opacity="0.34"/><stop offset="100%" stop-color="'+C_GREEN+'" stop-opacity="0"/></linearGradient>'+
+      '<linearGradient id="'+gid+'r" gradientUnits="userSpaceOnUse" x1="0" y1="'+y0s+'" x2="0" y2="'+Y(dMin).toFixed(2)+'">'+
+        '<stop offset="0%" stop-color="'+C_RED+'" stop-opacity="0"/><stop offset="100%" stop-color="'+C_RED+'" stop-opacity="0.34"/></linearGradient>'+
+      '<clipPath id="'+gid+'u"><rect x="0" y="0" width="'+W+'" height="'+y0s+'"/></clipPath>'+
+      '<clipPath id="'+gid+'d"><rect x="0" y="'+y0s+'" width="'+W+'" height="'+Math.max(0,H-y0).toFixed(2)+'"/></clipPath>'+
+      '</defs>';
   }
-  var xl=X(n-1).toFixed(2),yl=Y(lastV).toFixed(2);
-  s+='<circle cx="'+xl+'" cy="'+yl+'" r="7" fill="'+color+'" opacity="0.18"/>'+
-     '<circle cx="'+xl+'" cy="'+yl+'" r="3" fill="'+color+'" stroke="#0B0E13" stroke-width="1.5"/>';
-  // x labels = game numbers
+  niceTicks(min,max,4).forEach(function(t){
+    var y=Y(t).toFixed(2);
+    svg+='<line class="grid" x1="'+padL+'" x2="'+(W-padR)+'" y1="'+y+'" y2="'+y+'"/>'+
+         '<text class="ylab" x="'+(padL-8)+'" y="'+(+y+3)+'">'+o.fmtTick(t)+'</text>';
+  });
+  // shaded band (confidence interval)
+  if(o.band){
+    var bd='';
+    pts.forEach(function(p,i){bd+=(i?' L':'M')+X(i).toFixed(2)+','+Y(p[o.band.hi]).toFixed(2);});
+    for(var bk=n-1;bk>=0;bk--)bd+=' L'+X(bk).toFixed(2)+','+Y(pts[bk][o.band.lo]).toFixed(2);
+    svg+='<path d="'+bd+' Z" fill="'+o.band.color+'" fill-opacity="0.17"/>';
+  }
+  svg+='<line class="zero" stroke-dasharray="3 4" x1="'+padL+'" x2="'+(W-padR)+'" y1="'+y0s+'" y2="'+y0s+'"/>';
+  // area: green above the zero line, red below it
+  if(areaK){
+    var ad='M'+X(0).toFixed(2)+','+y0s;
+    pts.forEach(function(p,i){ad+=' L'+X(i).toFixed(2)+','+Y(p[areaK]).toFixed(2);});
+    ad+=' L'+X(n-1).toFixed(2)+','+y0s+' Z';
+    if(dMax>0)svg+='<path d="'+ad+'" fill="url(#'+gid+'g)" clip-path="url(#'+gid+'u)"/>';
+    if(dMin<0)svg+='<path d="'+ad+'" fill="url(#'+gid+'r)" clip-path="url(#'+gid+'d)"/>';
+  }
+  // lines
+  ser.forEach(function(se,k){
+    if(se.area&&CONFIG.redDownLine&&n>1){
+      svg+='<g fill="none" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round">';
+      for(var q=1;q<n;q++){
+        var va=pts[q-1][se.key],vb=pts[q][se.key];
+        svg+='<path d="M'+X(q-1).toFixed(2)+','+Y(va).toFixed(2)+' L'+X(q).toFixed(2)+','+Y(vb).toFixed(2)+'" stroke="'+(vb>va?C_GREEN:vb<va?C_RED:C_MUT)+'"/>';
+      }
+      svg+='</g>';
+    }else{
+      var ld='';
+      pts.forEach(function(p,i){ld+=(i?' L':'M')+X(i).toFixed(2)+','+Y(p[se.key]).toFixed(2);});
+      svg+='<path d="'+ld+'" fill="none" stroke="'+colors[k]+'" stroke-width="1.6"'+(se.dash?' stroke-dasharray="'+se.dash+'"':'')+' stroke-linejoin="round" stroke-linecap="round"/>';
+    }
+  });
+  // end dots
+  ser.forEach(function(se,k){
+    var xl=X(n-1).toFixed(2),yl=Y(pts[n-1][se.key]).toFixed(2);
+    svg+='<circle cx="'+xl+'" cy="'+yl+'" r="7" fill="'+colors[k]+'" opacity="0.18"/>'+
+         '<circle cx="'+xl+'" cy="'+yl+'" r="3" fill="'+colors[k]+'" stroke="#0B0E13" stroke-width="1.5"/>';
+  });
+  // x labels = session numbers
   var idxs=[];
   if(n<=7){for(var i=0;i<n;i++)idxs.push(i);}
   else{var step=Math.ceil((n-1)/5);for(var j=0;j<n-1;j+=step)idxs.push(j);idxs.push(n-1);}
-  idxs.forEach(function(i){
-    s+='<text class="xlab" x="'+X(i).toFixed(2)+'" y="'+(H-8)+'">#'+pts[i].n+'</text>';
+  idxs.forEach(function(ix){
+    svg+='<text class="xlab" x="'+X(ix).toFixed(2)+'" y="'+(H-8)+'">#'+pts[ix].n+'</text>';
   });
-  s+='<g class="xh" style="display:none">'+
-     '<line x1="0" x2="0" y1="'+padT+'" y2="'+(H-padB)+'"/>'+
-     '<circle r="4" fill="#0B0E13" stroke="'+color+'" stroke-width="2"/></g>';
-  s+='<rect class="ov" x="'+padL+'" y="'+padT+'" width="'+iw+'" height="'+ih+'"/>';
-  s+='</svg>';
-  el.innerHTML=s;
+  svg+='<g class="xh" style="display:none"><line x1="0" x2="0" y1="'+padT+'" y2="'+(H-padB)+'"/>';
+  colors.forEach(function(c){svg+='<circle r="4" fill="#0B0E13" stroke="'+c+'" stroke-width="2"/>';});
+  svg+='</g>';
+  svg+='<rect class="ov" x="'+padL+'" y="'+padT+'" width="'+iw+'" height="'+ih+'"/>';
+  svg+='</svg>';
+  el.innerHTML=svg;
 
   var tip=document.createElement('div');tip.className='chart-tip';tip.style.display='none';
   el.appendChild(tip);
-  var g=el.querySelector('.xh'),gLine=g.querySelector('line'),gDot=g.querySelector('circle');
+  var gx=el.querySelector('.xh'),gLine=gx.querySelector('line'),gDots=gx.querySelectorAll('circle');
   var ov=el.querySelector('.ov');
   function move(e){
     var r=el.getBoundingClientRect();
     var mx=e.clientX-r.left;
-    var i=n===1?0:clamp(Math.round((mx-padL)/(iw/(n-1))),0,n-1);
-    var p=pts[i],x=X(i),y=Y(p.value);
-    g.style.display='block';
+    var idx=n===1?0:clamp(Math.round((mx-padL)/(iw/(n-1))),0,n-1);
+    var p=pts[idx],x=X(idx),y1=Y(p[ser[0].key]);
+    gx.style.display='block';
     gLine.setAttribute('x1',x);gLine.setAttribute('x2',x);
-    gLine.setAttribute('stroke',color);gDot.setAttribute('stroke',color);
-    gDot.setAttribute('cx',x);gDot.setAttribute('cy',y);
-    tip.innerHTML=opts.tip(p);
+    ser.forEach(function(se,k){gDots[k].setAttribute('cx',x);gDots[k].setAttribute('cy',Y(p[se.key]));});
+    tip.innerHTML=o.tip(p);
     tip.style.display='block';
     var tw=tip.offsetWidth,th=tip.offsetHeight;
     tip.style.left=clamp(x+14,4,Math.max(4,W-tw-6))+'px';
-    tip.style.top=clamp(y-th/2,4,Math.max(4,H-th-4))+'px';
+    tip.style.top=clamp(y1-th/2,4,Math.max(4,H-th-4))+'px';
   }
-  function hide(){g.style.display='none';tip.style.display='none';}
+  function hide(){gx.style.display='none';tip.style.display='none';}
   ov.addEventListener('pointermove',move);
   ov.addEventListener('pointerdown',move);
   ov.addEventListener('pointerleave',hide);
   ov.addEventListener('pointercancel',hide);
 }
 
-function tipPnl(p){
-  return '<div class="tt-date">Session #'+p.n+' · '+fmtWhenLong(p.w)+'</div>'+
-         '<div class="tt-venue">#'+esc(p.tag)+'</div>'+
-         '<div class="tt-row">Session <b class="'+cls(p.pnl)+'">'+fmtMoney(p.pnl,true)+'</b></div>'+
-         '<div class="tt-row">Cumulative <b class="'+cls(p.cum)+'">'+fmtMoney(p.cum,true)+'</b></div>';
-}
-function tipRoi(p){
-  return '<div class="tt-date">Session #'+p.n+' · '+fmtWhenLong(p.w)+'</div>'+
-         '<div class="tt-venue">#'+esc(p.tag)+'</div>'+
-         '<div class="tt-row">Session ROI <b class="'+cls(p.sessROI)+'">'+fmtPct(p.sessROI,1,true)+'</b></div>'+
-         '<div class="tt-row">Cum. ROI <b class="'+cls(p.roi)+'">'+fmtPct(p.roi,1,true)+'</b></div>';
+function ttRow(label,val,k){return '<div class="tt-row">'+label+' <b class="'+(k||'')+'">'+val+'</b></div>';}
+function ttHead(p,after){
+  return '<div class="tt-date">'+(after?'After session #':'Session #')+p.n+' · '+fmtWhenLong(p.g.w)+'</div>'+
+         '<div class="tt-venue">#'+esc(p.g.tag)+(p.g.mtt?' · tournament':'')+'</div>';
 }
 
 /* ================= render ================= */
-var chartPnlEl=$('#chartPnl'),chartRoiEl=$('#chartRoi');
+var chartLEl=$('#chartL'),chartREl=$('#chartR');
 
 function periodLabel(){
   if(selYear==='all')return 'Lifetime';
@@ -623,91 +688,244 @@ function periodLabel(){
 }
 
 function renderPeriod(list,view){
-  var p='<b>'+esc(periodLabel())+'</b> · '+list.length+' session'+(list.length===1?'':'s');
+  var w=typeOn?(selType==='cash'?'cash ':selType==='mtt'?'tournament ':''):'';
+  var p='<b>'+esc(periodLabel())+'</b> · '+list.length+' '+w+noun(list.length);
   if(tagFilter!=='all')p+=' · #'+esc(tagFilter)+' only ('+view.length+')';
   $('#periodTxt').innerHTML=p;
 }
 
-function renderCharts(view){
-  var ser=seriesOf(view);
-  var emptyMsg='No sessions for this selection.';
-  var pnlPts=ser.map(function(p){return {n:p.g.n,w:p.g.w,tag:p.g.tag,pnl:p.pnl,cum:p.cum,value:p.cum};});
-  var roiPts=ser.map(function(p){return {n:p.g.n,w:p.g.w,tag:p.g.tag,sessROI:p.sessROI,roi:p.roi,value:p.roi};});
-  drawChart(chartPnlEl,pnlPts,{gid:'gPnl',fmtTick:fmtAxisMoney,tip:tipPnl,empty:emptyMsg});
-  drawChart(chartRoiEl,roiPts,{gid:'gRoi',fmtTick:fmtAxisPct,tip:tipRoi,empty:emptyMsg});
-  var pv=$('#hcPnlVal'),ps=$('#hcPnlSub'),rv=$('#hcRoiVal'),rs=$('#hcRoiSub');
-  if(!ser.length){
-    pv.textContent='—';pv.className='v neu';ps.textContent='';
-    rv.textContent='—';rv.className='v neu';rs.textContent='';
-  }else{
-    var last=ser[ser.length-1];
-    pv.textContent=fmtMoney(last.cum,true);
-    pv.className='v '+cls(last.cum);
-    var asOf=last.g.w?('as of '+MS[last.g.w.m-1]+" '"+String(last.g.w.y).slice(2)):('after session #'+last.g.n);
-    ps.textContent=asOf+' · '+ser.length+' session'+(ser.length>1?'s':'');
-    rv.textContent=fmtPct(last.roi,1,true);
-    rv.className='v '+cls(last.roi);
-    rs.textContent=asOf+' · net ÷ buy-in';
+// left chart: cumulative profit in ₹ or in buy-ins
+function renderLeft(view){
+  var bi=unit==='bi',c=0;
+  var pts=view.map(function(g){c+=bi?g.bi:g.pnl;return {n:g.n,g:g,v:c};});
+  drawChart(chartLEl,{pts:pts,gid:'gL',series:[{key:'v',color:'auto',area:true}],
+    fmtTick:bi?fmtAxisNum:fmtAxisMoney,empty:EMPTY,
+    tip:function(p){
+      return ttHead(p,false)+
+        ttRow('Session',bi?fmtBI(p.g.bi,1):fmtMoney(p.g.pnl,true),cls(bi?+p.g.bi.toFixed(1):Math.round(p.g.pnl)))+
+        ttRow('Cumulative',bi?fmtBI(p.v,1):fmtMoney(p.v,true),cls(bi?+p.v.toFixed(1):Math.round(p.v)));
+    }});
+  var v=$('#hcLVal'),a=$('#hcLSub');
+  if(!pts.length){v.textContent='—';v.className='v neu';a.textContent='';}
+  else{
+    var last=pts[pts.length-1];
+    v.textContent=bi?fmtBI(last.v,1):fmtMoney(last.v,true);
+    v.className='v '+cls(bi?+last.v.toFixed(1):Math.round(last.v));
+    a.textContent=asOf(last.g)+' · '+pts.length+' '+noun(pts.length);
   }
+  $('#ccLFoot').textContent=bi?'BI = PnL ÷ that session\'s buy-in, so different stakes sit on one scale':'in '+CONFIG.currency+' · plotted against session number';
 }
 
-function setKpi(id,text,klass){var e=$(id);e.textContent=text;e.className='k-value '+klass;}
+// right chart, cash tab: running average BI per session with a 95% t-interval band
+function renderCI(view){
+  var k=0,mean=0,m2=0,pts=[];
+  view.forEach(function(g){
+    k++;var d=g.bi-mean;mean+=d/k;m2+=d*(g.bi-mean);
+    if(k<MIN_CI)return;
+    var half=t975(k-1)*Math.sqrt(m2/(k-1))/Math.sqrt(k);
+    pts.push({n:g.n,g:g,k:k,m:mean,lo:mean-half,hi:mean+half});
+  });
+  var empty=view.length?{title:'Not enough sessions yet',sub:'The band needs '+MIN_CI+'+ sessions in this view (this one has '+view.length+').'}:EMPTY;
+  drawChart(chartREl,{pts:pts,gid:'gR',series:[{key:'m',color:C_VIO}],band:{lo:'lo',hi:'hi',color:C_VIO},
+    fmtTick:fmtAxisNum,empty:empty,
+    tip:function(p){
+      return '<div class="tt-date">After session #'+p.n+' · '+fmtWhenLong(p.g.w)+'</div>'+
+        '<div class="tt-venue">'+p.k+' '+noun(p.k)+' so far in this view</div>'+
+        ttRow('Avg / session',fmtBI(p.m,2),cls(+p.m.toFixed(2)))+
+        ttRow('95% CI',sgn(p.lo,2)+' to '+sgn(p.hi,2),'');
+    }});
+  $('#ccRLabel').textContent='Avg BI / session';
+  var v=$('#hcRVal'),a=$('#hcRSub');
+  if(!view.length){v.textContent='—';v.className='v neu';a.textContent='';}
+  else{
+    v.textContent=fmtBI(mean,2);
+    v.className='v '+cls(+mean.toFixed(2));
+    if(pts.length){var lp=pts[pts.length-1];a.textContent='95% CI '+sgn(lp.lo,2)+' to '+sgn(lp.hi,2);}
+    else a.textContent='CI after '+MIN_CI+' sessions';
+  }
+  $('#ccRFoot').textContent='shaded: 95% CI for the average · assumes independent sessions and a steady win rate';
+}
+
+function lgRow(col,dash,label,val,k){
+  return '<div><svg width="18" height="6" aria-hidden="true"><line x1="0" y1="3" x2="18" y2="3" stroke="'+col+'" stroke-width="2"'+
+    (dash?' stroke-dasharray="'+dash+'"':'')+'/></svg>'+label+' <b class="'+k+'">'+val+'</b></div>';
+}
+
+// right chart, all tab: cumulative profit split into cash and tournaments
+function renderSplit(view){
+  var bi=unit==='bi',c=0,m=0,hasC=false,hasM=false;
+  var pts=view.map(function(g){
+    if(g.mtt){m+=bi?g.bi:g.pnl;hasM=true;}else{c+=bi?g.bi:g.pnl;hasC=true;}
+    return {n:g.n,g:g,c:c,m:m};
+  });
+  var series=[];
+  if(hasC)series.push({key:'c',color:C_VIO});
+  if(hasM)series.push({key:'m',color:C_AMB,dash:'4 3'});
+  var f=function(x){return bi?fmtBI(x,1):fmtMoney(x,true);};
+  var r=function(x){return bi?+x.toFixed(1):Math.round(x);};
+  drawChart(chartREl,{pts:pts,gid:'gR',series:series,fmtTick:bi?fmtAxisNum:fmtAxisMoney,empty:EMPTY,
+    tip:function(p){
+      return ttHead(p,true)+
+        (hasC?ttRow('Cash',f(p.c),cls(r(p.c))):'')+
+        (hasM?ttRow('Tournaments',f(p.m),cls(r(p.m))):'');
+    }});
+  $('#ccRLabel').textContent='Profit by game type';
+  var v=$('#hcRVal'),a=$('#hcRSub');
+  if(!view.length){v.textContent='—';v.className='v neu';a.textContent='';}
+  else{
+    v.className='lg';
+    v.innerHTML=(hasC?lgRow(C_VIO,'','Cash',f(c),cls(r(c))):'')+(hasM?lgRow(C_AMB,'4 3','MTT',f(m),cls(r(m))):'');
+    a.textContent=asOf(view[view.length-1]);
+  }
+  $('#ccRFoot').textContent=hasC&&hasM?'the two lines add up to the chart on the left':hasM?'only tournaments in this view':'no tournaments in this view';
+}
+
+// right chart, tournaments tab: cumulative ROI
+function renderRoi(view){
+  var p=0,t=0;
+  var pts=view.map(function(g){
+    p+=g.pnl;t+=g.total;
+    return {n:g.n,g:g,v:t>0?p/t*100:0,sessROI:g.total>0?g.pnl/g.total*100:0};
+  });
+  drawChart(chartREl,{pts:pts,gid:'gR',series:[{key:'v',color:'auto',area:true}],fmtTick:fmtAxisPct,empty:EMPTY,
+    tip:function(q){
+      return ttHead(q,false)+
+        ttRow('Entry ROI',fmtPct(q.sessROI,1,true),cls(+q.sessROI.toFixed(1)))+
+        ttRow('Cum. ROI',fmtPct(q.v,1,true),cls(+q.v.toFixed(1)));
+    }});
+  $('#ccRLabel').textContent='ROI · cumulative';
+  var v=$('#hcRVal'),a=$('#hcRSub');
+  if(!pts.length){v.textContent='—';v.className='v neu';a.textContent='';}
+  else{
+    var last=pts[pts.length-1];
+    v.textContent=fmtPct(last.v,1,true);
+    v.className='v '+cls(+last.v.toFixed(1));
+    a.textContent=asOf(last.g)+' · net ÷ buy-ins';
+  }
+  $('#ccRFoot').textContent='ROI = net PnL ÷ total buy-ins (buy-in × entries) × 100';
+}
+
+function renderCharts(view){
+  renderLeft(view);
+  if(selType==='mtt')renderRoi(view);
+  else if(selType==='all')renderSplit(view);
+  else renderCI(view);
+}
+
+function kpi(label,val,sub,k){
+  return '<div class="card kpi"><div class="k-label">'+label+'</div><div class="k-value'+(k?' '+k:'')+'">'+val+'</div><div class="k-sub">'+sub+'</div></div>';
+}
+function pair(a,b,ka,kb){
+  return '<span class="'+ka+'">'+a+'</span><span class="sep"> / </span><span class="'+kb+'">'+b+'</span>';
+}
 
 function renderKpis(view){
+  var mtt=selType==='mtt',all=selType==='all';
   var st=statsOf(view);
-  $('#kGames').textContent=st.n;
-  $('#kGamesSub').textContent=st.n?('across '+st.tagCount+' venue'+(st.tagCount>1?'s':'')):'no sessions';
-  $('#kBuyIn').textContent=CONFIG.currency+grp(st.buy);
-  $('#kBuyInSub').textContent=st.n?('avg '+fmtMoney(st.avgBuy)+' / session'):'—';
-  setKpi('#kPnl',fmtMoney(st.pnl,st.pnl!==0),cls(st.pnl));
-  $('#kPnlSub').textContent=st.n?('avg '+fmtMoney(st.avg,true)+' / session'):'—';
-  if(st.roi==null){setKpi('#kRoi','—','neu');}
-  else{setKpi('#kRoi',fmtPct(st.roi,1,true),cls(st.roi));}
-  $('#kRoiSub').textContent=st.n&&st.avgRoi!=null?('avg '+fmtPct(st.avgRoi,1,true)+' / session'):'—';
-
+  var cash=all?statsOf(view.filter(function(g){return !g.mtt;})):st;
+  var tour=all?statsOf(view.filter(function(g){return g.mtt;})):null;
+  var labels=['Net PnL',
+    mtt?'Overall ROI':all?'Cash vs tournaments':'Avg BI / session',
+    mtt?'In profit':'Win rate',
+    all?'Avg win / loss (cash)':'Avg win / avg loss',
+    all?'Swing (cash)':mtt?'Swing per entry':'Swing per session',
+    'Best / worst','Max drawdown',
+    mtt?'Entries / tournament':'Buy-ins / session'];
+  var h='';
   if(!st.n){
-    setKpi('#kWin','—','neu');$('#kWinSub').textContent='—';
-    setKpi('#kStreak','—','neu');$('#kStreakSub').textContent='—';
-    setKpi('#kBest','—','neu');$('#kBestSub').textContent='—';
-    setKpi('#kDd','—','neu');$('#kDdSub').textContent='—';
-    return;
+    labels.forEach(function(l){h+=kpi(l,'—','nothing in this view','neu');});
+    $('#kpis').innerHTML=h;return;
   }
-  setKpi('#kWin',st.winRate.toFixed(0)+'%','neu');
-  $('#kWinSub').textContent='W '+st.wins+' · L '+st.losses+(st.be?(' · BE '+st.be):'');
+  // 1. net result
+  h+=kpi(labels[0],fmtMoney(st.pnl,true),fmtBI(st.bi,1)+' · '+st.n+' '+noun(st.n),cls(Math.round(st.pnl)));
+  // 2. the headline rate for this tab
+  if(mtt){
+    h+=kpi(labels[1],st.roi==null?'—':fmtPct(st.roi,1,true),'avg '+fmtPct(st.avgRoi,1,true)+' / entry',st.roi==null?'neu':cls(+st.roi.toFixed(1)));
+  }else if(all){
+    h+=kpi(labels[1],pair(fmtMoney(cash.pnl,true),fmtMoney(tour.pnl,true),cls(Math.round(cash.pnl)),cls(Math.round(tour.pnl))),
+      cash.n+' cash · '+tour.n+' '+(tour.n===1?'tournament':'tournaments'),'sm');
+  }else{
+    h+=kpi(labels[1],fmtBI(st.avgBI,2),
+      st.ci?('95% CI '+sgn(st.ci[0],2)+' to '+sgn(st.ci[1],2)):('CI after '+MIN_CI+' sessions'),cls(+st.avgBI.toFixed(2)));
+  }
+  // 3. win rate
+  var wr=Math.round(st.winRate)+'%';
+  if(mtt)h+=kpi(labels[2],wr,st.wins+' of '+st.n+' '+noun(st.n),'neu');
+  else if(all&&tour.n)h+=kpi(labels[2],wr,(cash.n?'cash '+Math.round(cash.winRate)+'% · ':'')+'MTT '+Math.round(tour.winRate)+'%','neu');
+  else h+=kpi(labels[2],wr,'W '+st.wins+' · L '+st.losses+(st.be?' · BE '+st.be:''),'neu');
+  // 4. average win vs average loss, in BI (cash only on the All tab)
+  var src=all?cash:st,aw=src.avgWin,al=src.avgLoss;
+  h+=kpi(labels[3],
+    src.n?(pair(aw==null?'—':sgn(aw,1),al==null?'—':sgn(al,1),aw==null?'neu':'pos',al==null?'neu':'neg')+'<small>BI</small>'):'—',
+    (aw!=null&&al!=null&&al!==0)?('ratio '+(aw/Math.abs(al)).toFixed(2)+'×'):'needs wins and losses',
+    src.n?'sm':'neu');
+  // 5. swing = standard deviation of per-session BI
+  h+=kpi(labels[4],src.sd==null?'—':('±'+src.sd.toFixed(1)+'<small>BI</small>'),'std dev of '+(mtt?'entry':'session')+' results','neu');
+  // 6. best / worst session
+  h+=kpi(labels[5],pair(fmtMoney(st.best.pnl,true),fmtMoney(st.worst.pnl,true),cls(Math.round(st.best.pnl)),cls(Math.round(st.worst.pnl))),
+    '#'+st.best.n+' '+fmtBI(st.best.bi,1)+' · #'+st.worst.n+' '+fmtBI(st.worst.bi,1),'sm');
+  // 7. max drawdown, with where it started and ended and the BI lost over that stretch
+  var dd=Math.round(st.mdd);
+  h+=kpi(labels[6],dd>0?('-'+CONFIG.currency+grp(dd)):(CONFIG.currency+'0'),
+    dd>0?((st.ddFrom?'#'+st.ddFrom:'start')+' → #'+st.ddTo+' · '+fmtBI(-st.ddBI,1)):'no drawdown in this view',
+    dd>0?'neg':'neu');
+  // 8. buy-ins per session
+  h+=kpi(labels[7],st.avgCnt.toFixed(1),grp(st.cnt)+' in total · max '+st.maxCnt,'neu');
+  $('#kpis').innerHTML=h;
+}
 
-  setKpi('#kStreak',String(st.maxWin),st.maxWin>0?'pos':'neu');
-  $('#kStreakSub').textContent='in a row · current '+(st.curType?(st.curType+st.curStreak):'—');
-
-  setKpi('#kBest',fmtMoney(st.best.pnl,true),cls(st.best.pnl));
-  $('#kBestSub').textContent='buy-in '+fmtMoney(st.best.buy)+(st.best.cnt>1?(' × '+st.best.cnt):'')+' · session #'+st.best.n;
-
-  setKpi('#kDd',st.mdd>0?('-'+CONFIG.currency+grp(st.mdd)):(CONFIG.currency+'0'),st.mdd>0?'neg':'neu');
-  $('#kDdSub').textContent='longest losing streak: '+st.maxRun;
+function renderNote(){
+  var t;
+  if(selType==='mtt'){
+    t='ROI = net PnL ÷ total buy-ins (buy-in × entries) × 100 · "in profit" = entries that ended above zero · values in '+CONFIG.currency;
+  }else{
+    t='BI = PnL ÷ that session\'s buy-in, so different stakes sit on one scale · values in '+CONFIG.currency;
+    if(selType==='cash')t+=' · CI = 95% t-interval for the average BI per session';
+    else t+=' · cards marked (cash) leave tournaments out';
+  }
+  $('#statNote').textContent=t;
 }
 
 function renderBreakdown(list){
   var m={},order=[];
   list.forEach(function(g){
     var t=m[g.tag];
-    if(!t){t=m[g.tag]={tag:g.tag,n:0,buy:0,pnl:0,wins:0};order.push(t);}
-    t.n++;t.buy+=g.total;t.pnl+=g.pnl;if(g.pnl>0)t.wins++;
+    if(!t){t=m[g.tag]={tag:g.tag,n:0,buy:0,pnl:0,bi:0,wins:0,mtt:0};order.push(t);}
+    t.n++;t.buy+=g.total;t.pnl+=g.pnl;t.bi+=g.bi;if(g.pnl>0)t.wins++;if(g.mtt)t.mtt++;
   });
   order.sort(function(a,b){return b.n-a.n||a.tag.localeCompare(b.tag);});
   $('#bkCard').style.display=order.length>1?'':'none';
-  function rowHtml(attr,active,labelHtml,n,buy,pnl,wins){
-    var roi=buy>0?pnl/buy*100:null;
+  $('#bkN').textContent=selType==='mtt'?'Entries':'Sessions';
+  $('#bkMetric').textContent=selType==='mtt'?'ROI':selType==='cash'?'Avg BI':'Avg BI / ROI';
+  $('#bkWin').textContent=selType==='mtt'?'In profit':'Win %';
+  // avg BI for cash rows, ROI for tournament rows, a dash for rows that mix both
+  function metric(t){
+    if(!t.n)return '<td class="num r neu">—</td>';
+    if(t.mtt===t.n){
+      var roi=t.buy>0?t.pnl/t.buy*100:null;
+      return roi==null?'<td class="num r neu">—</td>':'<td class="num r '+cls(+roi.toFixed(1))+'">'+fmtPct(roi,1,true)+'</td>';
+    }
+    if(!t.mtt){var a=t.bi/t.n;return '<td class="num r '+cls(+a.toFixed(2))+'">'+sgn(a,2)+'</td>';}
+    return '<td class="num r neu" title="mixes cash and tournaments">—</td>';
+  }
+  function badge(t){
+    if(selType!=='all'||!typeOn||!t.mtt)return '';
+    return '<span class="badge">'+(t.mtt===t.n?'MTT':'MIXED')+'</span>';
+  }
+  function rowHtml(attr,active,labelHtml,t){
     return '<tr class="bk-row'+(active?' active':'')+'" '+attr+'>'+
       '<td>'+labelHtml+'</td>'+
-      '<td class="num r">'+n+'</td>'+
-      '<td class="num r">'+fmtMoney(buy)+'</td>'+
-      '<td class="pnl r '+cls(pnl)+'">'+fmtMoney(pnl,true)+'</td>'+
-      '<td class="num r '+(roi==null?'neu':cls(roi))+'">'+(roi==null?'—':fmtPct(roi,1,true))+'</td>'+
-      '<td class="num r">'+(n?Math.round(wins/n*100):0)+'%</td></tr>';
+      '<td class="num r">'+t.n+'</td>'+
+      '<td class="num r">'+fmtMoney(t.buy)+'</td>'+
+      '<td class="pnl r '+cls(Math.round(t.pnl))+'">'+fmtMoney(t.pnl,true)+'</td>'+
+      metric(t)+
+      '<td class="num r">'+(t.n?Math.round(t.wins/t.n*100):0)+'%</td></tr>';
   }
-  var tot=statsOf(list);
-  var h=rowHtml('data-all="1"',tagFilter==='all','<span class="tag">#all</span>',tot.n,tot.buy,tot.pnl,tot.wins);
+  var tot={n:0,buy:0,pnl:0,bi:0,wins:0,mtt:0};
+  list.forEach(function(g){tot.n++;tot.buy+=g.total;tot.pnl+=g.pnl;tot.bi+=g.bi;if(g.pnl>0)tot.wins++;if(g.mtt)tot.mtt++;});
+  var h=rowHtml('data-all="1"',tagFilter==='all','<span class="tag">#all</span>',tot);
   order.forEach(function(t){
-    h+=rowHtml('data-tag="'+esc(t.tag)+'"',tagFilter===t.tag,'<span class="tag" title="'+esc(t.tag)+'">#'+esc(t.tag)+'</span>',t.n,t.buy,t.pnl,t.wins);
+    h+=rowHtml('data-tag="'+esc(t.tag)+'"',tagFilter===t.tag,'<span class="tag" title="'+esc(t.tag)+'">#'+esc(t.tag)+'</span>'+badge(t),t);
   });
   $('#bkBody').innerHTML=h;
 }
@@ -729,35 +947,42 @@ function renderChips(list){
 function renderTable(view,list){
   var rows=view.slice().reverse();                 // newest first
   var shown=showAll?rows:rows.slice(0,CONFIG.pageSize);
+  var badges=selType==='all'&&typeOn;
   var tb=$('#tbody'),h='';
+  $('#thCount').textContent=selType==='mtt'?'Entries':'Count';
   if(!rows.length){
-    h='<tr><td colspan="7" style="padding:34px 14px;text-align:center;color:var(--faint);font:500 11.5px var(--mono);white-space:normal">no sessions for this selection</td></tr>';
+    h='<tr><td colspan="8" style="padding:34px 14px;text-align:center;color:var(--faint);font:500 11.5px var(--mono);white-space:normal">no '+noun(2)+' for this selection</td></tr>';
     $('#tfoot').style.display='none';
   }else{
-    var totB=0,totP=0;
-    rows.forEach(function(g){totB+=g.total;totP+=g.pnl;});
+    var totB=0,totP=0,totBI=0;
+    rows.forEach(function(g){totB+=g.total;totP+=g.pnl;totBI+=g.bi;});
     shown.forEach(function(g){
       h+='<tr>'+
         '<td class="idx">#'+g.n+'</td>'+
         '<td><div class="dt">'+fmtWhen(g.w)+'</div></td>'+
-        '<td><span class="tag" data-tag="'+esc(g.tag)+'" title="'+esc(g.tag)+'">#'+esc(g.tag)+'</span></td>'+
+        '<td><span class="tag" data-tag="'+esc(g.tag)+'" title="'+esc(g.tag)+'">#'+esc(g.tag)+'</span>'+(badges&&g.mtt?'<span class="badge">MTT</span>':'')+'</td>'+
         '<td class="num r">'+fmtMoney(g.buy)+'</td>'+
         '<td class="num r">'+g.cnt+'×</td>'+
         '<td class="num r">'+fmtMoney(g.total)+'</td>'+
-        '<td class="pnl r '+cls(g.pnl)+'">'+fmtMoney(g.pnl,true)+'</td></tr>';
+        '<td class="pnl r '+cls(Math.round(g.pnl))+'">'+fmtMoney(g.pnl,true)+'</td>'+
+        '<td class="bi r '+cls(+g.bi.toFixed(1))+'">'+sgn(g.bi,1)+'</td></tr>';
     });
-    $('#tfLabel').textContent='TOTAL · '+rows.length+' SESSION'+(rows.length>1?'S':'');
+    $('#tfLabel').textContent='TOTAL · '+rows.length+' '+noun(rows.length).toUpperCase();
     $('#tfBuy').textContent=fmtMoney(totB);
-    var tf=$('#tfPnl');tf.textContent=fmtMoney(totP,totP!==0);
-    tf.className='r '+(totP>0?'pos':totP<0?'neg':'');
+    var tf=$('#tfPnl'),rp=Math.round(totP);
+    tf.textContent=fmtMoney(totP,true);
+    tf.className='r '+(rp>0?'pos':rp<0?'neg':'');
+    var tfb=$('#tfBi'),rb=+totBI.toFixed(1);
+    tfb.textContent=sgn(totBI,1);
+    tfb.className='r '+(rb>0?'pos':rb<0?'neg':'');
     $('#tfoot').style.display='';
   }
   tb.innerHTML=h;
-  $('#tblCount').textContent=(tagFilter==='all'?'':('#'+tagFilter+' · '))+rows.length+' of '+list.length+' sessions';
+  $('#tblCount').textContent=(tagFilter==='all'?'':('#'+tagFilter+' · '))+rows.length+' of '+list.length+' '+noun(list.length);
   var more=$('#more');
   if(rows.length>CONFIG.pageSize){
     more.hidden=false;
-    $('#btnMore').textContent=showAll?'Show fewer':('Show all '+rows.length+' sessions');
+    $('#btnMore').textContent=showAll?'Show fewer':('Show all '+rows.length+' '+noun(rows.length));
   }else{more.hidden=true;}
 }
 
@@ -767,6 +992,7 @@ function render(){
   var view=viewOf(list);
   renderPeriod(list,view);
   renderKpis(view);
+  renderNote();
   renderCharts(view);
   renderBreakdown(list);
   renderChips(list);
@@ -778,8 +1004,17 @@ function queueRender(){
   requestAnimationFrame(function(){renderQueued=false;render();});
 }
 
-/* ================= year / month tabs ================= */
-var yearTabsEl=$('#yearTabs'),monthTabsEl=$('#monthTabs');
+/* ================= game type / year / month tabs ================= */
+var typeTabsEl=$('#typeTabs'),yearTabsEl=$('#yearTabs'),monthTabsEl=$('#monthTabs');
+var TYPES=[['all','All'],['cash','Cash'],['mtt','Tournaments']];
+
+// the game-type tabs only show when the file has both cash games and tournaments
+function fixType(){
+  typeOn=hasCash&&hasMtt;
+  if(!hasMtt)selType='cash';
+  else if(!hasCash)selType='mtt';
+  else if(selType!=='all'&&selType!=='cash'&&selType!=='mtt')selType='cash';
+}
 
 function centerActive(box){
   var a=box.querySelector('.tab.active');
@@ -788,9 +1023,15 @@ function centerActive(box){
 function tabHtml(label,attr,active){
   return '<button type="button" class="tab'+(active?' active':'')+'" role="tab" aria-selected="'+(active?'true':'false')+'" '+attr+'>'+label+'</button>';
 }
+function buildTypeTabs(){
+  typeTabsEl.hidden=!typeOn;
+  if(!typeOn){typeTabsEl.innerHTML='';return;}
+  typeTabsEl.innerHTML=TYPES.map(function(t){return tabHtml(t[1],'data-t="'+t[0]+'"',selType===t[0]);}).join('');
+}
+// year and month tabs only list periods that have games of the selected type
 function buildYearTabs(){
   var ys={},und=0;
-  games.forEach(function(g){if(g.w)ys[g.w.y]=1;else und++;});
+  typeGames().forEach(function(g){if(g.w)ys[g.w.y]=1;else und++;});
   if(selYear==='undated'&&!und)selYear='all';
   if(selYear!=='all'&&selYear!=='undated'&&!ys[selYear])selYear='all';
   var years=Object.keys(ys).sort(function(a,b){return b-a;});   // newest first
@@ -805,7 +1046,7 @@ function buildMonthTabs(){
     selMonth='all';monthTabsEl.hidden=true;monthTabsEl.innerHTML='';return;
   }
   var ms={};
-  games.forEach(function(g){if(g.w&&g.w.y===+selYear)ms[g.w.m]=1;});
+  typeGames().forEach(function(g){if(g.w&&g.w.y===+selYear)ms[g.w.m]=1;});
   if(selMonth!=='all'&&!ms[+selMonth])selMonth='all';
   var h=tabHtml('Full year','data-m="all"',selMonth==='all');
   Object.keys(ms).map(Number).sort(function(a,b){return a-b;}).forEach(function(m){
@@ -815,19 +1056,35 @@ function buildMonthTabs(){
   monthTabsEl.hidden=false;
   centerActive(monthTabsEl);
 }
+function rebuildTabs(){buildTypeTabs();buildYearTabs();buildMonthTabs();}
 
-// selection lives in the URL hash so a view can be linked: #2026  #2026-10  #undated
+// selection lives in the URL hash so a view can be linked: #2026  #2026-10  #undated  #all/2026  #mtt
+// (the game type is left out when it is the default one)
 function readHash(){
-  var h=location.hash.replace(/^#/,'');
-  if(h==='undated'){selYear='undated';return;}
-  var m=h.match(/^(\d{4})(?:-(\d{1,2}))?$/);
-  if(m){selYear=m[1];selMonth=m[2]?String(+m[2]):'all';}
+  selType=CONFIG.defaultType;selYear='all';selMonth='all';
+  location.hash.replace(/^#/,'').split('/').forEach(function(part){
+    part=part.trim().toLowerCase();
+    if(!part)return;
+    if(part==='all'||part==='cash'||part==='mtt'){selType=part;return;}
+    if(part==='undated'){selYear='undated';selMonth='all';return;}
+    var m=part.match(/^(\d{4})(?:-(\d{1,2}))?$/);
+    if(m){selYear=m[1];selMonth=m[2]?String(+m[2]):'all';}
+  });
 }
 function writeHash(){
-  var h=selYear==='all'?'':selYear==='undated'?'undated':selMonth==='all'?selYear:(selYear+'-'+pad2(+selMonth));
+  var parts=[];
+  if(typeOn&&selType!==CONFIG.defaultType)parts.push(selType);
+  if(selYear==='undated')parts.push('undated');
+  else if(selYear!=='all')parts.push(selMonth==='all'?selYear:(selYear+'-'+pad2(+selMonth)));
+  var h=parts.join('/');
   try{history.replaceState(null,'',h?('#'+h):(location.pathname+location.search));}catch(e){}
 }
 
+typeTabsEl.addEventListener('click',function(e){
+  var b=e.target.closest('.tab');if(!b||b.dataset.t===selType)return;
+  selType=b.dataset.t;tagFilter='all';showAll=false;
+  rebuildTabs();writeHash();render();
+});
 yearTabsEl.addEventListener('click',function(e){
   var b=e.target.closest('.tab');if(!b)return;
   selYear=b.dataset.y;selMonth='all';tagFilter='all';showAll=false;
@@ -838,8 +1095,19 @@ monthTabsEl.addEventListener('click',function(e){
   selMonth=b.dataset.m;tagFilter='all';showAll=false;
   buildMonthTabs();writeHash();render();
 });
+window.addEventListener('hashchange',function(){
+  if(!ready)return;
+  readHash();fixType();tagFilter='all';showAll=false;
+  rebuildTabs();render();
+});
 
 /* ================= interactions ================= */
+$('#unitSeg').addEventListener('click',function(e){
+  var b=e.target.closest('button');if(!b||b.dataset.u===unit)return;
+  unit=b.dataset.u;
+  Array.prototype.forEach.call($('#unitSeg').querySelectorAll('button'),function(x){x.setAttribute('aria-pressed',x===b?'true':'false');});
+  if(ready)renderCharts(viewOf(scopeList()));
+});
 function toggleTag(t){tagFilter=(tagFilter===t)?'all':t;showAll=false;render();}
 $('#chips').addEventListener('click',function(e){
   var c=e.target.closest('.chip');if(!c)return;
@@ -858,7 +1126,7 @@ $('#btnMore').addEventListener('click',function(){showAll=!showAll;renderTable(v
 
 if('ResizeObserver' in window){
   var ro=new ResizeObserver(queueRender);
-  ro.observe(chartPnlEl);ro.observe(chartRoiEl);
+  ro.observe(chartLEl);ro.observe(chartREl);
 }else{
   window.addEventListener('resize',queueRender);
 }
@@ -880,16 +1148,18 @@ function init(){
       'Add rows like <code>| 100 | 1 | -100 | hostel |</code> to <code>'+esc(CONFIG.dataFile)+'</code> and refresh.');
     return;
   }
+  hasMtt=games.some(function(g){return g.mtt;});
+  hasCash=games.some(function(g){return !g.mtt;});
   readHash();
+  fixType();
   $('#filters').style.display='';
-  buildYearTabs();
-  buildMonthTabs();
+  rebuildTabs();
   $('#msg').classList.remove('show');
   $('#dash').style.display='block';
   $('#headMeta').textContent=games.length+' session'+(games.length===1?'':'s')+' logged';
-  $('#roiNote').textContent='ROI = net PnL ÷ total buy-in (buy-in × count) × 100 · values in '+CONFIG.currency+' · charts plot results against session number';
   if(lastModified)$('#foot').appendChild(document.createTextNode(' · data updated '+lastModified));
   ready=true;
+  writeHash();
   render();
 }
 
