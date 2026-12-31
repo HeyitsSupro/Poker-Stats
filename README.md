@@ -21,14 +21,6 @@ A small, fast dashboard for my home-game poker results: cumulative profit, avera
 - **Venue breakdown:** sessions, money put in, PnL, average BI (ROI for tournament venues) and win rate per venue. Clicking a venue filters the charts, cards and log together.
 - **Session log:** every session, newest first, with the result in ₹ and in BI, and totals for the current view at the bottom.
 
-## Why buy-ins instead of ROI
-
-The cash games are ₹50 and ₹100 home games with unlimited rebuys, and I don't track time played, so per-hour or per-100-hands win rates aren't available.
-
-ROI (profit ÷ money put in) is a poor fit for cash games with rebuys, because the denominator depends on my own choices. Losing ₹200 on two buy-ins is −100% ROI. Losing the same ₹200 after four buy-ins and cashing out ₹200 is −50%. The loss is the same but the ROI is not.
-
-So cash results are measured in buy-ins: **BI = PnL ÷ that session's buy-in**. A +₹946 night at the ₹100 game is +9.5 BI, and ₹50 and ₹100 games sit on one scale. ROI is still used for tournaments, where the buy-in is a fixed entry fee.
-
 ## How it works
 
 It is a single static page with no framework, build step, backend or login.
