@@ -1,6 +1,6 @@
 # ♠ Poker Stats
 
-A small, fast dashboard for my poker results: cumulative PnL, ROI, streaks, drawdown and a full session log, filterable by year, month and venue.
+A small, fast dashboard for my home-game poker results: cumulative profit, average result per session in buy-ins with a confidence interval, drawdown and a full session log, filterable by game type, year, month and venue.
 
 **Live:** [heyitssupro.github.io/Poker-Stats](https://heyitssupro.github.io/Poker-Stats/)
 
@@ -10,11 +10,24 @@ A small, fast dashboard for my poker results: cumulative PnL, ROI, streaks, draw
 
 ## What it shows
 
-- **Two charts:** cumulative PnL and cumulative ROI, both plotted against session number. Losses are shaded red, profits green, and the line turns red wherever the curve is falling.
-- **Eight stat cards:** total sessions, total buy-in, net PnL, overall ROI, win rate, longest win streak, best session and max drawdown.
-- **Year and month tabs:** Lifetime, then each year. Picking a year reveals a month row underneath. Every view has a shareable link, for example `#2026` or `#2026-04`.
-- **Venue breakdown:** sessions, buy-in, PnL, ROI and win rate per venue. Clicking a venue filters the charts, cards and log together.
-- **Session log:** every session, newest first, with the total buy-in and PnL for the current view at the bottom.
+- **Game-type tabs:** Cash, Tournaments and All, to the left of the year tabs. The page opens on Cash. The tabs only appear when the data has both cash games and tournaments.
+- **Cumulative profit chart:** plotted against session number, in ₹ or in buy-ins (BI) using the switch on the chart.
+- **Second chart, depending on the tab:**
+  - **Cash:** running average BI per session, with a shaded 95% confidence interval from the 10th session on.
+  - **Tournaments:** cumulative ROI.
+  - **All:** cumulative profit split into a cash line and a tournament line, which add up to the first chart.
+- **Eight stat cards:** net PnL, average BI per session (ROI on the Tournaments tab, the cash/tournament split on All), win rate, average win vs average loss, swing per session, best and worst session, max drawdown and buy-ins per session.
+- **Year and month tabs:** Lifetime, then each year. Picking a year reveals a month row underneath. Every view has a shareable link, for example `#2026`, `#2026-04` or `#all/2026`.
+- **Venue breakdown:** sessions, money put in, PnL, average BI (ROI for tournament venues) and win rate per venue. Clicking a venue filters the charts, cards and log together.
+- **Session log:** every session, newest first, with the result in ₹ and in BI, and totals for the current view at the bottom.
+
+## Why buy-ins instead of ROI
+
+The cash games are ₹50 and ₹100 home games with unlimited rebuys, and I don't track time played, so per-hour or per-100-hands win rates aren't available.
+
+ROI (profit ÷ money put in) is a poor fit for cash games with rebuys, because the denominator depends on my own choices. Losing ₹200 on two buy-ins is −100% ROI. Losing the same ₹200 after four buy-ins and cashing out ₹200 is −50%. The loss is the same but the ROI is not.
+
+So cash results are measured in buy-ins: **BI = PnL ÷ that session's buy-in**. A +₹946 night at the ₹100 game is +9.5 BI, and ₹50 and ₹100 games sit on one scale. ROI is still used for tournaments, where the buy-in is a fixed entry fee.
 
 ## How it works
 
@@ -27,7 +40,7 @@ It is a single static page with no framework, build step, backend or login.
 Visitors can only read. Nothing on the page can edit the data, so the numbers change only when `data.md` is committed to the repo. Because the repo is public, `data.md` is readable by anyone.
 
 ```
-poker-ledger/
+Poker-Stats/
 ├── index.html   # the whole app: layout, styles, parser, stats, charts
 ├── data.md      # the results (the only file that changes)
 └── README.md
@@ -38,19 +51,20 @@ poker-ledger/
 Each session is one row of the table in `data.md`:
 
 ```
-| Buyin | Count | PnL  | Notes          | Date    |
-| ----- | ----- | ---- | -------------- | ------- |
-| 100   | 2     | -200 | ISI Tournament | 2026-04 |
-| 100   | 1     | -100 | hostel         |         |
+| Buyin | Count | PnL  | Notes          | Date     | Type |
+| ----- | ----- | ---- | -------------- | -------- | ---- |
+| 100   | 2     | -200 | ISI Tournament | Apr 2026 | mtt  |
+| 100   | 1     | -100 | hostel         |          |      |
 ```
 
 | Column | Meaning |
 | --- | --- |
 | `Buyin` | Amount of one buy-in |
-| `Count` | Number of buy-ins in that session (rebuys included) |
+| `Count` | Number of buy-ins in that session (rebuys included). For a tournament, the number of entries |
 | `PnL` | Net result of the session. `+11`, `-100`, `1,200` and `₹500` all work |
 | `Notes` | Venue name. Rows with the same name (ignoring capitalisation) are grouped together |
-| `Date` | Optional month, such as `2026-04`, `2026-04-14` or `Apr 2026` |
+| `Date` | Optional month, such as `Apr 2026`, `2026-04` or `2026-04-14` |
+| `Type` | Optional. `mtt` marks a tournament. Blank or `cash` means a cash game, and cash rows can leave the cell off |
 
 New sessions go at the bottom. Rows are numbered in file order, and that order is also the order of the charts.
 
@@ -60,16 +74,21 @@ New sessions go at the bottom. Rows are numbered in file order, and that order i
 
 | Stat | Definition |
 | --- | --- |
-| Total buy-in | Sum of `Buyin × Count` over the sessions shown |
+| Put in | `Buyin × Count` |
+| BI | `PnL ÷ Buyin` for one session: the result in buy-ins of that game |
 | Net PnL | Sum of `PnL` |
-| Overall ROI | Net PnL ÷ total buy-in. Larger buy-ins weigh more |
-| Avg ROI / session | Plain mean of each session's own ROI. It differs from overall ROI whenever buy-in sizes differ |
-| Win rate | Share of sessions with PnL above zero. Break-even sessions are counted separately |
-| Longest win streak | Most consecutive sessions with PnL above zero, plus the current streak |
-| Max drawdown | Largest peak-to-trough fall of the cumulative PnL curve in the current view, starting from zero |
-| Longest losing streak | Most consecutive sessions with PnL below zero |
+| Avg BI / session | Mean of the per-session BI values |
+| 95% CI | Avg BI ± t × (standard deviation ÷ √n), with t from Student's t-distribution with n − 1 degrees of freedom. Shown from 10 sessions. It assumes sessions are independent and the win rate stays the same, so read it as a rough guide |
+| Win rate | Share of sessions with PnL above zero. Break-even sessions are counted separately. On the Tournaments tab it is shown as "in profit" |
+| Avg win / avg loss | Mean BI of winning sessions and of losing sessions, and the ratio between them |
+| Swing per session | Standard deviation of the per-session BI values |
+| Best / worst | Highest and lowest single-session PnL |
+| Max drawdown | Largest peak-to-trough fall of the cumulative ₹ curve in the current view, starting from zero. The card also shows where it started and ended, and the BI lost over that stretch |
+| Buy-ins / session | Mean of `Count` |
+| ROI (tournaments) | Net PnL ÷ total put in × 100 |
+| Avg ROI / entry | Plain mean of each entry's own ROI |
 
-All stats follow the current filter, so a month view shows that month's drawdown and streaks, not the lifetime ones.
+All stats follow the current filter, so a month view shows that month's numbers, not the lifetime ones. On the All tab, cards marked "(cash)" leave tournaments out, because a few tournament results would swamp the cash averages.
 
 ## Run locally
 
@@ -91,7 +110,9 @@ The `CONFIG` block at the top of the script in `index.html` controls:
 | `siteUrl` | Where the name in the header and footer links to |
 | `currency`, `locale` | Currency symbol and number grouping (`₹`, lakh/crore style) |
 | `pageSize` | Rows shown in the session log before "Show all" |
-| `redDownLine` | Red and green line segments on the charts. Set to `false` for a single-colour line |
+| `defaultType` | Game-type tab the page opens on: `cash` (default), `all` or `mtt` |
+| `minCI` | Sessions needed before the confidence interval is shown (default 10) |
+| `redDownLine` | `true` colours the cumulative line red where it falls and green where it rises. `false` (default) draws one colour |
 
 ## Built with
 
