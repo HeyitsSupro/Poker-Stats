@@ -56,7 +56,7 @@ Each session is one row of the table in `data.md`:
 | `PnL` | Net result of the session. `+11`, `-100`, `1,200` and `₹500` all work |
 | `Venue` | Venue name. Rows with the same name (ignoring capitalisation) are grouped together. A name containing "tournament" (or "tourney", "MTT", "SNG") marks the session as a tournament |
 | `Date` | Optional month, such as `Apr 2026`, `2026-04` or `2026-04-14` |
-| `Rank` | Optional finishing position in a tournament, shown exactly as typed (e.g. `14/40`). Rows without one can leave the cell off |
+| `Rank` | Optional finishing position in a tournament, shown exactly as typed (e.g. `14/40`). `N/A`, a dash or a blank cell means no rank |
 
 New sessions go at the bottom. Rows are numbered in file order, and that order is also the order of the charts.
 
