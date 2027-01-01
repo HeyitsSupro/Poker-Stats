@@ -10,16 +10,16 @@ A small, fast dashboard for my home-game poker results: cumulative profit, avera
 
 ## What it shows
 
-- **Game-type tabs:** Cash, Tournaments and All, to the left of the year tabs. The page opens on Cash. The tabs only appear when the data has both cash games and tournaments.
+- **Game-type tabs:** Cash, Tournaments and All, to the left of the year tabs. The page opens on Cash. A session counts as a tournament when its venue name contains "tournament". The tabs only appear when the data has both cash games and tournaments.
 - **Cumulative profit chart:** plotted against session number, in ₹ or in buy-ins (BI) using the switch on the chart.
 - **Second chart, depending on the tab:**
-  - **Cash:** running average BI per session, with a shaded 95% confidence interval from the 10th session on.
+  - **Cash:** running average BI per session, with a shaded 95% confidence interval once there are 10 sessions.
   - **Tournaments:** cumulative ROI.
   - **All:** cumulative profit split into a cash line and a tournament line, which add up to the first chart.
 - **Eight stat cards:** net PnL, average BI per session (ROI on the Tournaments tab, the cash/tournament split on All), win rate, average win vs average loss, swing per session, best and worst session, max drawdown and buy-ins per session.
 - **Year and month tabs:** Lifetime, then each year. Picking a year reveals a month row underneath. Every view has a shareable link, for example `#2026`, `#2026-04` or `#all/2026`.
 - **Venue breakdown:** sessions, money put in, PnL, average BI (ROI for tournament venues) and win rate per venue. Clicking a venue filters the charts, cards and log together.
-- **Session log:** every session, newest first, with the result in ₹ and in BI, and totals for the current view at the bottom.
+- **Session log:** every session, newest first, with the result in ₹ and in BI, and totals for the current view at the bottom. Tournament ranks show in a Rank column on the Tournaments tab, next to the MTT tag on All, and in the chart tooltips.
 
 ## How it works
 
@@ -43,10 +43,10 @@ Poker-Stats/
 Each session is one row of the table in `data.md`:
 
 ```
-| Buyin | Count | PnL  | Notes          | Date     | Type |
-| ----- | ----- | ---- | -------------- | -------- | ---- |
-| 100   | 2     | -200 | ISI Tournament | Apr 2026 | mtt  |
-| 100   | 1     | -100 | hostel         |          |      |
+| Buyin | Count | PnL  | Venue          | Date     | Rank  |
+| ----- | ----- | ---- | -------------- | -------- | ----- |
+| 100   | 2     | -200 | ISI Tournament | Apr 2026 | 14/40 |
+| 100   | 1     | -100 | hostel         |          |       |
 ```
 
 | Column | Meaning |
@@ -54,9 +54,9 @@ Each session is one row of the table in `data.md`:
 | `Buyin` | Amount of one buy-in |
 | `Count` | Number of buy-ins in that session (rebuys included). For a tournament, the number of entries |
 | `PnL` | Net result of the session. `+11`, `-100`, `1,200` and `₹500` all work |
-| `Notes` | Venue name. Rows with the same name (ignoring capitalisation) are grouped together |
+| `Venue` | Venue name. Rows with the same name (ignoring capitalisation) are grouped together. A name containing "tournament" (or "tourney", "MTT", "SNG") marks the session as a tournament |
 | `Date` | Optional month, such as `Apr 2026`, `2026-04` or `2026-04-14` |
-| `Type` | Optional. `mtt` marks a tournament. Blank or `cash` means a cash game, and cash rows can leave the cell off |
+| `Rank` | Optional finishing position in a tournament, shown exactly as typed (e.g. `14/40`). Rows without one can leave the cell off |
 
 New sessions go at the bottom. Rows are numbered in file order, and that order is also the order of the charts.
 
