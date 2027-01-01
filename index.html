@@ -178,6 +178,8 @@ table.tbl{width:100%;border-collapse:collapse;min-width:680px}
 .tbl td.idx{font:600 11px var(--mono);color:var(--faint)}
 .tbl td.pnl{font:700 12.5px var(--mono)}
 .tbl td.bi{font:600 12px var(--mono)}
+.tbl td.rank{font:600 12px var(--mono);color:#B7BECD}
+.tbl td .nil{color:var(--faint)}
 .tbl tr.bk-row{cursor:pointer}
 .tbl tr.bk-row.active{background:rgba(94,106,210,.09)}
 .tbl tr.bk-row[data-all] td{border-bottom:1px solid var(--border)}
@@ -279,7 +281,7 @@ footer a{color:#6B7391}
       <div class="kpi-grid" id="kpis"></div>
       <div class="stat-note" id="statNote"></div>
 
-      <!-- breakdown by tag (Notes column) -->
+      <!-- breakdown by venue -->
       <div class="card table-card" id="bkCard">
         <div class="tc-head">
           <div class="tc-title">By venue</div>
@@ -305,7 +307,7 @@ footer a{color:#6B7391}
         <div class="table-scroll">
           <table class="tbl">
             <thead><tr>
-              <th>Session</th><th>When</th><th>Venue</th><th class="r">Buy-in</th><th class="r" id="thCount">Count</th><th class="r">Put in</th><th class="r">PnL</th><th class="r">BI</th>
+              <th>Session</th><th>When</th><th>Venue</th><th id="thRank" style="display:none">Rank</th><th class="r">Buy-in</th><th class="r" id="thCount">Count</th><th class="r">Put in</th><th class="r">PnL</th><th class="r">BI</th>
             </tr></thead>
             <tbody id="tbody"></tbody>
             <tfoot id="tfoot" style="display:none"><tr>
@@ -412,6 +414,7 @@ function asOf(g){return g.w?('as of '+MS[g.w.m-1]+" '"+String(g.w.y).slice(2)):(
 
 /* ================= parsing data.md ================= */
 var MON={jan:1,feb:2,mar:3,apr:4,may:5,jun:6,jul:7,aug:8,sep:9,oct:10,nov:11,dec:12};
+var TOURNEY_RE=/tournament|tourney|\bmtt\b|\bsng\b/i;
 
 // accepts 2026-10-14, 2026-10, 2026/10, "Oct 2026", "October 2026" (anything after is ignored)
 function parseWhen(str){
@@ -473,12 +476,12 @@ function parseData(text){
       else console.warn('data.md: could not read date "'+cells[4]+'" on session #'+(out.length+1));
     }
 
-    // Type column: "mtt" (or "tournament") = tournament, blank or "cash" = cash game
-    var tp=(cells[5]||'').toLowerCase().replace(/[^a-z]/g,'');
-    var mtt=/^(mtt|tour|sng)/.test(tp);
-    if(tp&&!mtt&&tp!=='cash')console.warn('data.md: unknown type "'+cells[5]+'" on session #'+(out.length+1)+', counted as cash');
+    // a venue with "tournament" (or tourney / MTT / SNG) in its name is a tournament, everything else is a cash game
+    var mtt=TOURNEY_RE.test(tag);
+    // Rank column: finishing position in a tournament, shown as typed (e.g. 14/40)
+    var rank=cells.length>5?cells[5]:'';
 
-    out.push({n:out.length+1,buy:b,cnt:c,total:b*c,pnl:p,bi:b>0?p/b:0,tag:labels[key],w:when,mtt:mtt});
+    out.push({n:out.length+1,buy:b,cnt:c,total:b*c,pnl:p,bi:b>0?p/b:0,tag:labels[key],w:when,mtt:mtt,rank:rank});
   });
   return out;
 }
@@ -561,7 +564,7 @@ function drawChart(el,o){
   function upd(v){if(v<min)min=v;if(v>max)max=v;}
   pts.forEach(function(p){
     ser.forEach(function(se){upd(p[se.key]);});
-    if(o.band){upd(p[o.band.lo]);upd(p[o.band.hi]);}
+    if(o.band&&p[o.band.lo]!=null){upd(p[o.band.lo]);upd(p[o.band.hi]);}
   });
   if(min===max){min-=1;max+=1;}
   var padY=(max-min)*0.10;
@@ -595,12 +598,22 @@ function drawChart(el,o){
     svg+='<line class="grid" x1="'+padL+'" x2="'+(W-padR)+'" y1="'+y+'" y2="'+y+'"/>'+
          '<text class="ylab" x="'+(padL-8)+'" y="'+(+y+3)+'">'+o.fmtTick(t)+'</text>';
   });
-  // shaded band (confidence interval)
+  // shaded band (confidence interval) over the points that have one; a single such point gets an error bar
   if(o.band){
-    var bd='';
-    pts.forEach(function(p,i){bd+=(i?' L':'M')+X(i).toFixed(2)+','+Y(p[o.band.hi]).toFixed(2);});
-    for(var bk=n-1;bk>=0;bk--)bd+=' L'+X(bk).toFixed(2)+','+Y(pts[bk][o.band.lo]).toFixed(2);
-    svg+='<path d="'+bd+' Z" fill="'+o.band.color+'" fill-opacity="0.17"/>';
+    var bI=[];
+    pts.forEach(function(p,i){if(p[o.band.lo]!=null)bI.push(i);});
+    if(bI.length>1){
+      var bd='';
+      bI.forEach(function(ix,j){bd+=(j?' L':'M')+X(ix).toFixed(2)+','+Y(pts[ix][o.band.hi]).toFixed(2);});
+      for(var bk=bI.length-1;bk>=0;bk--)bd+=' L'+X(bI[bk]).toFixed(2)+','+Y(pts[bI[bk]][o.band.lo]).toFixed(2);
+      svg+='<path d="'+bd+' Z" fill="'+o.band.color+'" fill-opacity="0.17"/>';
+    }else if(bI.length===1){
+      var bx=X(bI[0]),bh=Y(pts[bI[0]][o.band.hi]),bl=Y(pts[bI[0]][o.band.lo]);
+      svg+='<path d="M'+(bx-4).toFixed(2)+','+bh.toFixed(2)+' H'+(bx+4).toFixed(2)+
+        ' M'+bx.toFixed(2)+','+bh.toFixed(2)+' V'+bl.toFixed(2)+
+        ' M'+(bx-4).toFixed(2)+','+bl.toFixed(2)+' H'+(bx+4).toFixed(2)+
+        '" fill="none" stroke="'+o.band.color+'" stroke-opacity="0.7" stroke-width="1.5"/>';
+    }
   }
   svg+='<line class="zero" stroke-dasharray="3 4" x1="'+padL+'" x2="'+(W-padR)+'" y1="'+y0s+'" y2="'+y0s+'"/>';
   // area: green above the zero line, red below it
@@ -661,7 +674,9 @@ function drawChart(el,o){
     tip.innerHTML=o.tip(p);
     tip.style.display='block';
     var tw=tip.offsetWidth,th=tip.offsetHeight;
-    tip.style.left=clamp(x+14,4,Math.max(4,W-tw-6))+'px';
+    var left=x+14;
+    if(left+tw>W-6)left=x-14-tw;   // no room on the right of the point: put the box on its left
+    tip.style.left=clamp(left,4,Math.max(4,W-tw-6))+'px';
     tip.style.top=clamp(y1-th/2,4,Math.max(4,H-th-4))+'px';
   }
   function hide(){gx.style.display='none';tip.style.display='none';}
@@ -674,7 +689,8 @@ function drawChart(el,o){
 function ttRow(label,val,k){return '<div class="tt-row">'+label+' <b class="'+(k||'')+'">'+val+'</b></div>';}
 function ttHead(p,after){
   return '<div class="tt-date">'+(after?'After session #':'Session #')+p.n+' · '+fmtWhenLong(p.g.w)+'</div>'+
-         '<div class="tt-venue">#'+esc(p.g.tag)+(p.g.mtt?' · tournament':'')+'</div>';
+         '<div class="tt-venue">#'+esc(p.g.tag)+(p.g.mtt?' · tournament':'')+'</div>'+
+         (p.g.rank?ttRow('Rank',esc(p.g.rank),''):'');
 }
 
 /* ================= render ================= */
@@ -718,21 +734,21 @@ function renderLeft(view){
 
 // right chart, cash tab: running average BI per session with a 95% t-interval band
 function renderCI(view){
+  // the average line starts at the first session; the band starts once there are MIN_CI sessions
   var k=0,mean=0,m2=0,pts=[];
   view.forEach(function(g){
     k++;var d=g.bi-mean;mean+=d/k;m2+=d*(g.bi-mean);
-    if(k<MIN_CI)return;
-    var half=t975(k-1)*Math.sqrt(m2/(k-1))/Math.sqrt(k);
-    pts.push({n:g.n,g:g,k:k,m:mean,lo:mean-half,hi:mean+half});
+    var pt={n:g.n,g:g,k:k,m:mean,lo:null,hi:null};
+    if(k>=MIN_CI){var half=t975(k-1)*Math.sqrt(m2/(k-1))/Math.sqrt(k);pt.lo=mean-half;pt.hi=mean+half;}
+    pts.push(pt);
   });
-  var empty=view.length?{title:'Not enough sessions yet',sub:'The band needs '+MIN_CI+'+ sessions in this view (this one has '+view.length+').'}:EMPTY;
   drawChart(chartREl,{pts:pts,gid:'gR',series:[{key:'m',color:C_VIO}],band:{lo:'lo',hi:'hi',color:C_VIO},
-    fmtTick:fmtAxisNum,empty:empty,
+    fmtTick:fmtAxisNum,empty:EMPTY,
     tip:function(p){
       return '<div class="tt-date">After session #'+p.n+' · '+fmtWhenLong(p.g.w)+'</div>'+
         '<div class="tt-venue">'+p.k+' '+noun(p.k)+' so far in this view</div>'+
         ttRow('Avg / session',fmtBI(p.m,2),cls(+p.m.toFixed(2)))+
-        ttRow('95% CI',sgn(p.lo,2)+' to '+sgn(p.hi,2),'');
+        ttRow('95% CI',p.lo==null?('after '+MIN_CI+' sessions'):(sgn(p.lo,2)+' to '+sgn(p.hi,2)),'');
     }});
   $('#ccRLabel').textContent='Avg BI / session';
   var v=$('#hcRVal'),a=$('#hcRSub');
@@ -740,10 +756,10 @@ function renderCI(view){
   else{
     v.textContent=fmtBI(mean,2);
     v.className='v '+cls(+mean.toFixed(2));
-    if(pts.length){var lp=pts[pts.length-1];a.textContent='95% CI '+sgn(lp.lo,2)+' to '+sgn(lp.hi,2);}
-    else a.textContent='CI after '+MIN_CI+' sessions';
+    var lp=pts[pts.length-1];
+    a.textContent=lp.lo!=null?('95% CI '+sgn(lp.lo,2)+' to '+sgn(lp.hi,2)):('CI after '+MIN_CI+' sessions');
   }
-  $('#ccRFoot').textContent='shaded: 95% CI for the average · assumes independent sessions and a steady win rate';
+  $('#ccRFoot').textContent='shaded: 95% CI for the average, shown once there are '+MIN_CI+'+ sessions · assumes independent sessions and a steady win rate';
 }
 
 function lgRow(col,dash,label,val,k){
@@ -949,9 +965,12 @@ function renderTable(view,list){
   var shown=showAll?rows:rows.slice(0,CONFIG.pageSize);
   var badges=selType==='all'&&typeOn;
   var tb=$('#tbody'),h='';
+  var showRank=selType==='mtt';   // Rank column on the Tournaments tab; on All the rank sits in the MTT tag
   $('#thCount').textContent=selType==='mtt'?'Entries':'Count';
+  $('#thRank').style.display=showRank?'':'none';
+  $('#tfLabel').colSpan=showRank?6:5;
   if(!rows.length){
-    h='<tr><td colspan="8" style="padding:34px 14px;text-align:center;color:var(--faint);font:500 11.5px var(--mono);white-space:normal">no '+noun(2)+' for this selection</td></tr>';
+    h='<tr><td colspan="'+(showRank?9:8)+'" style="padding:34px 14px;text-align:center;color:var(--faint);font:500 11.5px var(--mono);white-space:normal">no '+noun(2)+' for this selection</td></tr>';
     $('#tfoot').style.display='none';
   }else{
     var totB=0,totP=0,totBI=0;
@@ -960,7 +979,9 @@ function renderTable(view,list){
       h+='<tr>'+
         '<td class="idx">#'+g.n+'</td>'+
         '<td><div class="dt">'+fmtWhen(g.w)+'</div></td>'+
-        '<td><span class="tag" data-tag="'+esc(g.tag)+'" title="'+esc(g.tag)+'">#'+esc(g.tag)+'</span>'+(badges&&g.mtt?'<span class="badge">MTT</span>':'')+'</td>'+
+        '<td><span class="tag" data-tag="'+esc(g.tag)+'" title="'+esc(g.tag)+'">#'+esc(g.tag)+'</span>'+
+          (badges&&g.mtt?'<span class="badge">MTT'+(g.rank?' · '+esc(g.rank):'')+'</span>':'')+'</td>'+
+        (showRank?'<td class="rank">'+(g.rank?esc(g.rank):'<span class="nil">—</span>')+'</td>':'')+
         '<td class="num r">'+fmtMoney(g.buy)+'</td>'+
         '<td class="num r">'+g.cnt+'×</td>'+
         '<td class="num r">'+fmtMoney(g.total)+'</td>'+
