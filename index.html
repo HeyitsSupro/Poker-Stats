@@ -125,8 +125,6 @@ header{display:flex;align-items:center;justify-content:space-between;gap:16px;pa
 .chart .xlab{fill:#5C6577;font:500 9.5px var(--mono);text-anchor:middle}
 .chart .ov{fill:transparent;touch-action:pan-y}
 .chart .xh line{stroke:#4A5568;stroke-width:1;stroke-dasharray:3 3}
-.chart .hl{fill:rgba(255,255,255,.045)}
-.chart .mlab{fill:var(--accent-2);font:600 9.5px var(--mono);text-anchor:end}
 .chart-empty{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;text-align:center;padding:0 24px}
 .chart-empty .ce-title{font:600 12px var(--sans);color:var(--muted)}
 .chart-empty .ce-sub{font:500 10.5px var(--mono);color:var(--faint)}
@@ -339,11 +337,9 @@ var CONFIG={
   pageSize:30,          // rows shown in the session log before "Show all"
   defaultType:'cash',   // tab the page opens on: 'cash', 'all' or 'mtt' (switch to 'all' once there are enough tournaments)
   minCI:10,             // sessions needed before the confidence band is drawn (keep it at 6 or more)
-  runningMin:30,        // cash views with this many sessions show the running average; shorter ones show one bar per session
   redDownLine:false     // true = cumulative line is red where it goes down, green where it goes up; false = one colour
 };
 var MIN_CI=Math.max(2,CONFIG.minCI|0);
-var RUN_MIN=Math.max(MIN_CI+2,CONFIG.runningMin|0);
 
 /* ================= state ================= */
 var games=[];               // parsed rows, in file order (= chronological order)
@@ -690,86 +686,6 @@ function drawChart(el,o){
   ov.addEventListener('pointercancel',hide);
 }
 
-// one bar per session, with the average as a line and its CI as a shaded strip
-// o = {pts:[{n,g,v}], mean, lo, hi (null = no strip), color, fmtTick, tip, empty:{title,sub}}
-function drawBars(el,o){
-  el.innerHTML='';
-  var pts=o.pts;
-  if(!pts.length){
-    var em=document.createElement('div');em.className='chart-empty';
-    em.innerHTML='<div class="ce-title">'+esc(o.empty.title)+'</div><div class="ce-sub">'+esc(o.empty.sub)+'</div>';
-    el.appendChild(em);return;
-  }
-  var n=pts.length;
-  var W=Math.max(el.clientWidth,240),H=el.clientHeight||216;
-  var padL=46,padR=14,padT=14,padB=26,iw=W-padL-padR,ih=H-padT-padB;
-  // the y range follows the bars; a CI strip taller than that is clipped to the plot
-  var min=0,max=0;
-  pts.forEach(function(p){if(p.v<min)min=p.v;if(p.v>max)max=p.v;});
-  if(min===max){min-=1;max+=1;}
-  var padY=(max-min)*0.10;
-  if(max>0)max+=padY;
-  if(min<0)min-=padY;
-  var slot=iw/n,bw=Math.max(1,Math.min(22,slot*0.66));
-  function X(i){return padL+(i+0.5)*slot;}
-  function Y(v){return padT+((max-v)/(max-min))*ih;}
-  function Yc(v){return clamp(Y(v),padT,padT+ih);}
-  var y0=Y(0),y0s=y0.toFixed(2),svg='';
-  svg+='<svg width="'+W+'" height="'+H+'" viewBox="0 0 '+W+' '+H+'">';
-  niceTicks(min,max,4).forEach(function(t){
-    var y=Y(t).toFixed(2);
-    svg+='<line class="grid" x1="'+padL+'" x2="'+(W-padR)+'" y1="'+y+'" y2="'+y+'"/>'+
-         '<text class="ylab" x="'+(padL-8)+'" y="'+(+y+3)+'">'+o.fmtTick(t)+'</text>';
-  });
-  if(o.lo!=null){
-    var yt=Yc(o.hi),yb=Yc(o.lo);
-    svg+='<rect x="'+padL+'" y="'+yt.toFixed(2)+'" width="'+iw.toFixed(2)+'" height="'+Math.max(0,yb-yt).toFixed(2)+'" fill="'+o.color+'" fill-opacity="0.17"/>';
-  }
-  svg+='<rect class="hl" x="0" y="'+padT+'" width="'+slot.toFixed(2)+'" height="'+ih+'" style="display:none"/>';
-  svg+='<line class="zero" stroke-dasharray="3 4" x1="'+padL+'" x2="'+(W-padR)+'" y1="'+y0s+'" y2="'+y0s+'"/>';
-  pts.forEach(function(p,i){
-    var yv=Y(p.v),top=Math.min(yv,y0),h=Math.max(1,Math.abs(yv-y0));
-    var col=p.v>0?C_GREEN:p.v<0?C_RED:C_MUT;
-    svg+='<rect x="'+(X(i)-bw/2).toFixed(2)+'" y="'+top.toFixed(2)+'" width="'+bw.toFixed(2)+'" height="'+h.toFixed(2)+
-      '" rx="'+Math.min(2,bw/3).toFixed(2)+'" fill="'+col+'" fill-opacity="0.8"/>';
-  });
-  var ym=Y(o.mean);
-  svg+='<line x1="'+padL+'" x2="'+(W-padR)+'" y1="'+ym.toFixed(2)+'" y2="'+ym.toFixed(2)+'" stroke="'+o.color+'" stroke-width="1.6"/>'+
-       '<text class="mlab" x="'+(W-padR-2)+'" y="'+Math.max(padT+9,ym-5).toFixed(2)+'">avg</text>';
-  var idxs=[];
-  if(n<=7){for(var i=0;i<n;i++)idxs.push(i);}
-  else{var step=Math.ceil((n-1)/5);for(var j=0;j<n-1;j+=step)idxs.push(j);idxs.push(n-1);}
-  idxs.forEach(function(ix){
-    svg+='<text class="xlab" x="'+X(ix).toFixed(2)+'" y="'+(H-8)+'">#'+pts[ix].n+'</text>';
-  });
-  svg+='<rect class="ov" x="'+padL+'" y="'+padT+'" width="'+iw+'" height="'+ih+'"/>';
-  svg+='</svg>';
-  el.innerHTML=svg;
-
-  var tip=document.createElement('div');tip.className='chart-tip';tip.style.display='none';
-  el.appendChild(tip);
-  var hl=el.querySelector('.hl'),ov=el.querySelector('.ov');
-  function move(e){
-    var r=el.getBoundingClientRect();
-    var idx=clamp(Math.floor((e.clientX-r.left-padL)/slot),0,n-1);
-    var p=pts[idx],x=X(idx),yTop=Math.min(Y(p.v),y0);
-    hl.setAttribute('x',(padL+idx*slot).toFixed(2));
-    hl.style.display='block';
-    tip.innerHTML=o.tip(p);
-    tip.style.display='block';
-    var tw=tip.offsetWidth,th=tip.offsetHeight;
-    var left=x+bw/2+10;
-    if(left+tw>W-6)left=x-bw/2-10-tw;   // no room on the right of the bar: put the box on its left
-    tip.style.left=clamp(left,4,Math.max(4,W-tw-6))+'px';
-    tip.style.top=clamp(yTop-th/2,4,Math.max(4,H-th-4))+'px';
-  }
-  function hide(){hl.style.display='none';tip.style.display='none';}
-  ov.addEventListener('pointermove',move);
-  ov.addEventListener('pointerdown',move);
-  ov.addEventListener('pointerleave',hide);
-  ov.addEventListener('pointercancel',hide);
-}
-
 function ttRow(label,val,k){return '<div class="tt-row">'+label+' <b class="'+(k||'')+'">'+val+'</b></div>';}
 function ttHead(p,after){
   return '<div class="tt-date">'+(after?'After session #':'Session #')+p.n+' · '+fmtWhenLong(p.g.w)+'</div>'+
@@ -816,47 +732,34 @@ function renderLeft(view){
   $('#ccLFoot').textContent=bi?'BI = PnL ÷ that session\'s buy-in, so different stakes sit on one scale':'in '+CONFIG.currency+' · plotted against session number';
 }
 
-// right chart, cash tab
-// views with RUN_MIN+ sessions: running average (from the MIN_CI-th session on) with its 95% CI band
-// shorter views, e.g. one month: one bar per session, with the average as a line and its 95% CI as a strip
+// right chart, cash tab: running average BI per session with a 95% t-interval band
 function renderCI(view){
-  var n=view.length,k=0,mean=0,m2=0,run=[];
+  // the average line starts at the first session; the band starts once there are MIN_CI sessions
+  var k=0,mean=0,m2=0,pts=[];
   view.forEach(function(g){
     k++;var d=g.bi-mean;mean+=d/k;m2+=d*(g.bi-mean);
-    if(k<MIN_CI)return;
-    var half=t975(k-1)*Math.sqrt(m2/(k-1))/Math.sqrt(k);
-    run.push({n:g.n,g:g,k:k,m:mean,lo:mean-half,hi:mean+half});
+    var pt={n:g.n,g:g,k:k,m:mean,lo:null,hi:null};
+    if(k>=MIN_CI){var half=t975(k-1)*Math.sqrt(m2/(k-1))/Math.sqrt(k);pt.lo=mean-half;pt.hi=mean+half;}
+    pts.push(pt);
   });
-  var lp=run.length?run[run.length-1]:null;   // CI for the whole view; null under MIN_CI sessions
-  if(n>=RUN_MIN){
-    drawChart(chartREl,{pts:run,gid:'gR',series:[{key:'m',color:C_VIO}],band:{lo:'lo',hi:'hi',color:C_VIO},
-      fmtTick:fmtAxisNum,empty:EMPTY,
-      tip:function(p){
-        return '<div class="tt-date">After session #'+p.n+' · '+fmtWhenLong(p.g.w)+'</div>'+
-          '<div class="tt-venue">'+p.k+' '+noun(p.k)+' so far in this view</div>'+
-          ttRow('Avg / session',fmtBI(p.m,2),cls(+p.m.toFixed(2)))+
-          ttRow('95% CI',sgn(p.lo,2)+' to '+sgn(p.hi,2),'');
-      }});
-    $('#ccRFoot').textContent='line: average so far (starts at '+MIN_CI+' sessions) · shaded: its 95% CI · assumes independent sessions and a steady win rate';
-  }else{
-    drawBars(chartREl,{pts:view.map(function(g){return {n:g.n,g:g,v:g.bi};}),mean:mean,
-      lo:lp?lp.lo:null,hi:lp?lp.hi:null,color:C_VIO,fmtTick:fmtAxisNum,empty:EMPTY,
-      tip:function(p){
-        return ttHead(p,false)+
-          ttRow('Result',fmtBI(p.g.bi,1),cls(+p.g.bi.toFixed(1)))+
-          ttRow('In '+CONFIG.currency,fmtMoney(p.g.pnl,true),cls(Math.round(p.g.pnl)));
-      }});
-    $('#ccRFoot').textContent='bars: each session · line: the average · shaded: its 95% CI'+(lp?'':' (needs '+MIN_CI+'+ sessions)')+
-      ' · views with '+RUN_MIN+'+ sessions show the running average';
-  }
+  drawChart(chartREl,{pts:pts,gid:'gR',series:[{key:'m',color:C_VIO}],band:{lo:'lo',hi:'hi',color:C_VIO},
+    fmtTick:fmtAxisNum,empty:EMPTY,
+    tip:function(p){
+      return '<div class="tt-date">After session #'+p.n+' · '+fmtWhenLong(p.g.w)+'</div>'+
+        '<div class="tt-venue">'+p.k+' '+noun(p.k)+' so far in this view</div>'+
+        ttRow('Avg / session',fmtBI(p.m,2),cls(+p.m.toFixed(2)))+
+        ttRow('95% CI',p.lo==null?('after '+MIN_CI+' sessions'):(sgn(p.lo,2)+' to '+sgn(p.hi,2)),'');
+    }});
   $('#ccRLabel').textContent='Avg BI / session';
   var v=$('#hcRVal'),a=$('#hcRSub');
-  if(!n){v.textContent='—';v.className='v neu';a.textContent='';}
+  if(!view.length){v.textContent='—';v.className='v neu';a.textContent='';}
   else{
     v.textContent=fmtBI(mean,2);
     v.className='v '+cls(+mean.toFixed(2));
-    a.textContent=lp?('95% CI '+sgn(lp.lo,2)+' to '+sgn(lp.hi,2)):('CI after '+MIN_CI+' sessions');
+    var lp=pts[pts.length-1];
+    a.textContent=lp.lo!=null?('95% CI '+sgn(lp.lo,2)+' to '+sgn(lp.hi,2)):('CI after '+MIN_CI+' sessions');
   }
+  $('#ccRFoot').textContent='shaded: 95% CI for the average, shown once there are '+MIN_CI+'+ sessions · assumes independent sessions and a steady win rate';
 }
 
 function lgRow(col,dash,label,val,k){
