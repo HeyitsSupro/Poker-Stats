@@ -19,7 +19,7 @@ A small, fast dashboard for my home-game poker results: cumulative profit, avera
 - **Eight stat cards:** net PnL, average BI per session (ROI on the Tournaments tab, the cash/tournament split on All), win rate, average win vs average loss, swing per session, best and worst session, max drawdown and buy-ins per session.
 - **Year and month tabs:** Lifetime, then each year. Picking a year reveals a month row underneath. Every view has a shareable link, for example `#2026`, `#2026-04` or `#all/2026`.
 - **Venue breakdown:** sessions, money put in, PnL, average BI (ROI for tournament venues) and win rate per venue. Clicking a venue filters the charts, cards and log together.
-- **Session log:** every session, newest first, with the result in ₹ and in BI, and totals for the current view at the bottom. Tournament ranks show in a Rank column on the Tournaments tab, next to the MTT tag on All, and in the chart tooltips.
+- **Session log:** every session, newest first, with the result in ₹ and in BI, and totals for the current view at the bottom. Tournament ranks show in a Rank column on the Tournaments tab, as a small tag on All, and in the chart tooltips.
 
 ## How it works
 
