@@ -103,8 +103,7 @@ The `CONFIG` block at the top of the script in `index.html` controls:
 | `currency`, `locale` | Currency symbol and number grouping (`₹`, lakh/crore style) |
 | `pageSize` | Rows shown in the session log before "Show all" |
 | `defaultType` | Game-type tab the page opens on: `cash` (default), `all` or `mtt` |
-| `minCI` | Sessions needed before the confidence interval is shown (default 10) |
-| `redDownLine` | `true` colours the cumulative line red where it falls and green where it rises. `false` (default) draws one colour |
+| `minCI` | Sessions needed before the confidence interval is shown (default 10) || `redDownLine` | `true` colours the cumulative line red where it falls and green where it rises. `false` (default) draws one colour |
 
 ## Built with
 
