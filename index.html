@@ -790,7 +790,7 @@ function renderSplit(view){
   if(!view.length){v.textContent='—';v.className='v neu';a.textContent='';}
   else{
     v.className='lg';
-    v.innerHTML=(hasC?lgRow(C_VIO,'','Cash',f(c),cls(r(c))):'')+(hasM?lgRow(C_AMB,'4 3','MTT',f(m),cls(r(m))):'');
+    v.innerHTML=(hasC?lgRow(C_VIO,'','Cash',f(c),cls(r(c))):'')+(hasM?lgRow(C_AMB,'4 3','Tournaments',f(m),cls(r(m))):'');
     a.textContent=asOf(view[view.length-1]);
   }
   $('#ccRFoot').textContent=hasC&&hasM?'the two lines add up to the chart on the left':hasM?'only tournaments in this view':'no tournaments in this view';
@@ -867,7 +867,7 @@ function renderKpis(view){
   // 3. win rate
   var wr=Math.round(st.winRate)+'%';
   if(mtt)h+=kpi(labels[2],wr,st.wins+' of '+st.n+' '+noun(st.n),'neu');
-  else if(all&&tour.n)h+=kpi(labels[2],wr,(cash.n?'cash '+Math.round(cash.winRate)+'% · ':'')+'MTT '+Math.round(tour.winRate)+'%','neu');
+  else if(all&&tour.n)h+=kpi(labels[2],wr,(cash.n?'cash '+Math.round(cash.winRate)+'% · ':'')+'tournaments '+Math.round(tour.winRate)+'%','neu');
   else h+=kpi(labels[2],wr,'W '+st.wins+' · L '+st.losses+(st.be?' · BE '+st.be:''),'neu');
   // 4. average win vs average loss, in BI (cash only on the All tab)
   var src=all?cash:st,aw=src.avgWin,al=src.avgLoss;
@@ -924,10 +924,6 @@ function renderBreakdown(list){
     if(!t.mtt){var a=t.bi/t.n;return '<td class="num r '+cls(+a.toFixed(2))+'">'+sgn(a,2)+'</td>';}
     return '<td class="num r neu" title="mixes cash and tournaments">—</td>';
   }
-  function badge(t){
-    if(selType!=='all'||!typeOn||!t.mtt)return '';
-    return '<span class="badge">'+(t.mtt===t.n?'MTT':'MIXED')+'</span>';
-  }
   function rowHtml(attr,active,labelHtml,t){
     return '<tr class="bk-row'+(active?' active':'')+'" '+attr+'>'+
       '<td>'+labelHtml+'</td>'+
@@ -941,7 +937,7 @@ function renderBreakdown(list){
   list.forEach(function(g){tot.n++;tot.buy+=g.total;tot.pnl+=g.pnl;tot.bi+=g.bi;if(g.pnl>0)tot.wins++;if(g.mtt)tot.mtt++;});
   var h=rowHtml('data-all="1"',tagFilter==='all','<span class="tag">#all</span>',tot);
   order.forEach(function(t){
-    h+=rowHtml('data-tag="'+esc(t.tag)+'"',tagFilter===t.tag,'<span class="tag" title="'+esc(t.tag)+'">#'+esc(t.tag)+'</span>'+badge(t),t);
+    h+=rowHtml('data-tag="'+esc(t.tag)+'"',tagFilter===t.tag,'<span class="tag" title="'+esc(t.tag)+'">#'+esc(t.tag)+'</span>',t);
   });
   $('#bkBody').innerHTML=h;
 }
@@ -965,7 +961,7 @@ function renderTable(view,list){
   var shown=showAll?rows:rows.slice(0,CONFIG.pageSize);
   var badges=selType==='all'&&typeOn;
   var tb=$('#tbody'),h='';
-  var showRank=selType==='mtt';   // Rank column on the Tournaments tab; on All the rank sits in the MTT tag
+  var showRank=selType==='mtt';   // Rank column on the Tournaments tab; on All the rank shows as a small tag
   $('#thCount').textContent=selType==='mtt'?'Entries':'Count';
   $('#thRank').style.display=showRank?'':'none';
   $('#tfLabel').colSpan=showRank?6:5;
@@ -980,7 +976,7 @@ function renderTable(view,list){
         '<td class="idx">#'+g.n+'</td>'+
         '<td><div class="dt">'+fmtWhen(g.w)+'</div></td>'+
         '<td><span class="tag" data-tag="'+esc(g.tag)+'" title="'+esc(g.tag)+'">#'+esc(g.tag)+'</span>'+
-          (badges&&g.mtt?'<span class="badge">MTT'+(g.rank?' · '+esc(g.rank):'')+'</span>':'')+'</td>'+
+          (badges&&g.mtt&&g.rank?'<span class="badge">rank '+esc(g.rank)+'</span>':'')+'</td>'+
         (showRank?'<td class="rank">'+(g.rank?esc(g.rank):'<span class="nil">—</span>')+'</td>':'')+
         '<td class="num r">'+fmtMoney(g.buy)+'</td>'+
         '<td class="num r">'+g.cnt+'×</td>'+
