@@ -480,6 +480,7 @@ function parseData(text){
     var mtt=TOURNEY_RE.test(tag);
     // Rank column: finishing position in a tournament, shown as typed (e.g. 14/40)
     var rank=cells.length>5?cells[5]:'';
+    if(/^(n\/?a|nil|none|[-–—]+)$/i.test(rank))rank='';   // "N/A", "nil" or a dash = no rank
 
     out.push({n:out.length+1,buy:b,cnt:c,total:b*c,pnl:p,bi:b>0?p/b:0,tag:labels[key],w:when,mtt:mtt,rank:rank});
   });
